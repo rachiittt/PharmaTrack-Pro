@@ -26,6 +26,14 @@ Date: 15 Nov 2026 · Branch `feat/pharmatrack-saas`
 - Printable A4 GST tax invoice (print or save as PDF).
 - Removed every hard-coded or random demo dataset and the fake scan; dropped `axios`, `framer-motion`, `qrcode` and `xlsx`.
 
+### Commit 3: Midnight-indigo redesign (December 2026)
+- New token set: indigo brand with a violet partner for the logo and marketing surfaces, cooler neutrals, validated categorical chart slots, card/raise/pop elevation, Plus Jakarta Sans for titles. Component APIs unchanged, so every screen picked it up.
+- **Public landing page** for signed-out visitors and a split sign-in layout with a labelled FEFO example.
+- **Command palette** (⌘K / Ctrl+K): screens filtered by role, quick actions, live product search through the inventory service.
+- App shell: new sidebar (pharmacy card, active rail), frosted top bar with a search trigger.
+- Dashboard: KPI tiles with sparkline, "Needs attention" group, trend summary (average per day, average bill, best day), payment-mix bar. POS: high-contrast total card. Onboarding steps, branded 404.
+- Dev: the preview's `frontend` config runs Vite alone; `backend` is a separate config.
+
 ## Problems found → resolution
 | Problem | Resolution |
 |---|---|

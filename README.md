@@ -25,7 +25,13 @@ Each pharmacy is a separate tenant. Postgres Row Level Security and transactiona
 | **Staff & roles** | Owner, manager, pharmacist and cashier, optionally pinned to a branch. Invite by email or set a temporary password. Activity (audit) log. |
 | **Multi-branch** | Stock, bills and purchases per branch; branch switcher for owners and managers. |
 | **Platform admin** | Super-admin view of all pharmacies, plans, status (suspend/reactivate), platform GMV and activity. |
+| **Command palette** | ⌘K / Ctrl+K anywhere in the app: jump to any screen your role can open, run quick actions (new bill, receive stock, add product, theme) or find a product by name or barcode. |
+| **Landing page** | Signed-out visitors see a product page (features, how FEFO billing works, the security model and role matrix) before signing in or creating a pharmacy. |
 | **Assistant (AI)** | Ask questions about stock, expiry, reordering and sales. Reorder suggestions and expiry-risk tables are computed in SQL and work without AI. Optional invoice OCR fills the purchase form as a draft for review. |
+
+## Design
+
+A dense, keyboard-first operations UI in a **midnight-indigo** theme with full light and dark modes. All colours are CSS tokens in `frontend/src/index.css`; status colours (danger, warning, caution, success, info) are reserved for meaning. Chart series use a fixed, colour-blind-validated categorical order. Every screen works at 375 px wide without horizontal scrolling.
 
 ## Technology
 

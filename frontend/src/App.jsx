@@ -27,6 +27,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Assistant = lazy(() => import('./pages/Assistant'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Platform = lazy(() => import('./pages/Platform'));
+const Landing = lazy(() => import('./pages/Landing'));
 
 function guard(permission, what, element) {
   return <RequirePermission permission={permission} what={what}>{element}</RequirePermission>;
@@ -41,12 +42,15 @@ function AppRoutes() {
 
   if (status === 'signed_out') {
     return (
+      <Suspense fallback={<div className="min-h-screen bg-bg"><PageLoader /></div>}>
       <Routes>
+        <Route index element={<Landing />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      </Suspense>
     );
   }
 

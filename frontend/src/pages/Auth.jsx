@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { AlertTriangle, DatabaseZap, LogOut, MailCheck, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, DatabaseZap, LogOut, MailCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Field';
 import { InlineAlert } from '../components/ui/States';
+import { Logo } from '../components/ui/Logo';
+import { FefoIllustration } from '../components/marketing/FefoIllustration';
 
 /** Plain-language auth errors (Supabase returns technical ones for network failures). */
 function authMessage(err) {
@@ -19,33 +21,40 @@ function authMessage(err) {
 function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="flex min-h-screen bg-bg">
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[380px]">
-          <div className="mb-8 flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-on-primary" aria-hidden>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" /></svg>
-            </div>
-            <span className="text-[15px] font-semibold text-ink">PharmaTrack Pro</span>
-          </div>
-          <h1 className="text-2xl font-semibold text-ink">{title}</h1>
-          {subtitle && <p className="mt-1.5 text-sm text-ink-3">{subtitle}</p>}
-          <div className="mt-7">{children}</div>
-          {footer && <div className="mt-6 text-sm text-ink-3">{footer}</div>}
+      <div className="relative flex flex-1 flex-col px-4 py-6 sm:px-8">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-dotgrid [mask-image:linear-gradient(to_bottom,black,transparent)] lg:hidden" aria-hidden />
+        <div className="relative flex items-center justify-between">
+          <Link to="/" className="rounded-lg" aria-label="PharmaTrack Pro home"><Logo size={32} /></Link>
+          <Link to="/" className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-ink"><ArrowLeft size={13} aria-hidden /> Home</Link>
         </div>
+        <div className="relative flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-[400px]">
+            <h1 className="text-[28px] font-bold leading-tight text-ink">{title}</h1>
+            {subtitle && <p className="mt-2 text-sm leading-relaxed text-ink-3">{subtitle}</p>}
+            <div className="mt-8">{children}</div>
+            {footer && <div className="mt-6 text-sm text-ink-3">{footer}</div>}
+          </div>
+        </div>
+        <div className="relative text-center text-xs text-ink-3 lg:text-left">© {new Date().getFullYear()} PharmaTrack Pro</div>
       </div>
-      <aside className="hidden w-[44%] max-w-[620px] flex-col justify-between border-l border-line bg-sidebar p-10 text-sidebar-ink lg:flex">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-ink/60">For independent pharmacies & chains</div>
-        <div>
-          <p className="max-w-md text-[28px] font-semibold leading-tight text-sidebar-ink-strong">
+      <aside className="relative hidden w-[48%] max-w-[700px] flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-ink lg:flex xl:p-14">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[image:var(--brand-gradient)] opacity-45 blur-[110px]" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-[360px] w-[360px] rounded-full bg-primary opacity-25 blur-[110px]" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-30" aria-hidden />
+        <div className="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-ink">
+          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> For independent pharmacies & chains
+        </div>
+        <div className="relative">
+          <p className="max-w-md font-display text-[34px] font-bold leading-[1.12] tracking-[-0.03em] text-sidebar-ink-strong">
             Every strip, every batch, every expiry — accounted for.
           </p>
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 text-sm">
-            {[['FEFO', 'billing from the earliest-expiring batch'], ['GST', 'tax invoices with CGST/SGST split'], ['Rx', 'doctor recorded for Schedule H, H1 and X drugs']].map(([k, v]) => (
-              <div key={k}><dt className="code text-base font-semibold text-sidebar-ink-strong">{k}</dt><dd className="mt-1 text-xs leading-snug text-sidebar-ink/80">{v}</dd></div>
-            ))}
-          </dl>
+          <div className="dark mt-10 max-w-[440px]"><FefoIllustration /></div>
         </div>
-        <div className="text-xs text-sidebar-ink/50">© {new Date().getFullYear()} PharmaTrack Pro</div>
+        <dl className="relative grid max-w-md grid-cols-3 gap-6 text-sm">
+          {[['FEFO', 'billing from the earliest-expiring batch'], ['GST', 'tax invoices with CGST/SGST split'], ['Rx', 'prescriber recorded for Schedule H, H1 and X']].map(([k, v]) => (
+            <div key={k}><dt className="code text-base font-semibold text-sidebar-ink-strong">{k}</dt><dd className="mt-1 text-xs leading-snug text-sidebar-ink/80">{v}</dd></div>
+          ))}
+        </dl>
       </aside>
     </div>
   );
@@ -78,7 +87,7 @@ export function LoginPage() {
     return (
       <AuthLayout title="Check your email" subtitle={`If an account exists for ${email}, we've sent a link to reset the password.`}
         footer={<button type="button" className="font-medium text-primary hover:underline" onClick={() => setMode('login')}>Back to sign in</button>}>
-        <MailCheck className="text-primary" size={36} aria-hidden />
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
       </AuthLayout>
     );
   }
@@ -132,7 +141,7 @@ export function SignupPage() {
     return (
       <AuthLayout title="Confirm your email" subtitle={`We sent a confirmation link to ${form.email}. Open it to finish creating your account.`}
         footer={<Link to="/login" className="font-medium text-primary hover:underline">Back to sign in</Link>}>
-        <MailCheck className="text-primary" size={36} aria-hidden />
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
       </AuthLayout>
     );
   }

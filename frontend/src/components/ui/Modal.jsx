@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const drawer = side === 'right';
   return createPortal(
     <div className={`print-reset fixed inset-0 z-50 flex ${drawer ? 'justify-end' : 'items-end sm:items-center justify-center p-0 sm:p-4'}`}>
-      <div className="absolute inset-0 bg-black/40" onClick={dismissable ? onClose : undefined} aria-hidden />
+      <div className="absolute inset-0 bg-sidebar/60 backdrop-blur-[2px]" onClick={dismissable ? onClose : undefined} aria-hidden />
       <div
         ref={panel}
         role="dialog"
@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-label={title}
         tabIndex={-1}
         className={`print-reset relative flex max-h-full w-full flex-col bg-surface shadow-pop focus:outline-none
-          ${drawer ? 'h-full max-w-xl border-l border-line' : `${SIZES[size]} max-h-[92vh] rounded-t-2xl sm:rounded-xl border border-line`}`}
+          ${drawer ? 'h-full max-w-xl border-l border-line' : `${SIZES[size]} max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-line`}`}
       >
         <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">

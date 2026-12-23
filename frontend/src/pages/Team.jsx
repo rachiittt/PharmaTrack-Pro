@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { UserPlus, Users } from 'lucide-react';
+import { Mail, UserPlus, Users } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAsync } from '../hooks/useAsync';
-import { inviteMember, listAuditLog, listMembers, updateMember } from '../services/pharmacy';
+import { addStaffMember, inviteMember, listAuditLog, listInvites, listMembers, revokeInvite, serverCapabilities, updateMember } from '../services/pharmacy';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '../lib/roles';
 import { dateTime, date, money } from '../lib/format';
 import { Button } from '../components/ui/Button';
@@ -19,26 +19,38 @@ const ROLES = ['manager', 'pharmacist', 'cashier'];
 
 function InviteModal({ onClose, onDone }) {
   const { pharmacy, branches } = useSession();
+  const caps = useAsync(serverCapabilities, []);
   const [form, setForm] = useState({ email: '', full_name: '', role: 'cashier', branch_id: '', usePassword: false, temporary_password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const canSetPassword = Boolean(caps.data?.staff_passwords);
 
   async function submit(e) {
     e.preventDefault();
     setBusy(true); setError(null);
+    const email = form.email.trim();
+    const name = form.full_name.trim() || email;
     try {
-      const res = await inviteMember(pharmacy.id, {
-        email: form.email.trim(), full_name: form.full_name.trim(), role: form.role, branch_id: form.branch_id || null,
-        ...(form.usePassword && { temporary_password: form.temporary_password }),
-      });
-      toast.success(res.invited ? `Invitation emailed to ${form.email}` : `${form.full_name} added as ${ROLE_LABELS[form.role]}`);
+      if (form.usePassword && canSetPassword) {
+        await inviteMember(pharmacy.id, {
+          email, full_name: form.full_name.trim(), role: form.role, branch_id: form.branch_id || null,
+          temporary_password: form.temporary_password,
+        });
+        toast.success(`${name} can now sign in with the temporary password`);
+      } else {
+        const res = await addStaffMember(pharmacy.id, { email, fullName: form.full_name.trim(), role: form.role, branchId: form.branch_id });
+        toast.success(res.status === 'invited'
+          ? `Invite saved — ${email} joins as ${ROLE_LABELS[form.role]} when they sign up`
+          : `${name} added as ${ROLE_LABELS[form.role]}`, { duration: 6000 });
+      }
       onDone(); onClose();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
   return (
     <Modal open onClose={onClose} title="Add staff member" size="md"
+      description="They sign in with their own email. If they don't have an account yet, they join automatically when they sign up."
       footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" form="invite-form" loading={busy}>Add member</Button></>}>
       <form id="invite-form" onSubmit={submit} className="space-y-4">
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
@@ -51,9 +63,17 @@ function InviteModal({ onClose, onDone }) {
           <Select label="Branch" value={form.branch_id} onChange={set('branch_id')} placeholder="All branches"
             options={branches.map((b) => ({ value: b.id, label: b.name }))} hint="Pin cashiers to the counter they work at" />
         </div>
-        <Checkbox checked={form.usePassword} onChange={(e) => setForm({ ...form, usePassword: e.target.checked })}
-          label="Set a temporary password instead of emailing an invite" description="Share it in person; they can change it under Settings." />
-        {form.usePassword && <Input label="Temporary password" type="text" minLength={10} required value={form.temporary_password} onChange={set('temporary_password')} hint="At least 10 characters" />}
+        {canSetPassword ? (
+          <>
+            <Checkbox checked={form.usePassword} onChange={(e) => setForm({ ...form, usePassword: e.target.checked })}
+              label="Create the login now with a temporary password" description="For staff without email access. Share it in person; they can change it under Settings." />
+            {form.usePassword && <Input label="Temporary password" type="text" minLength={10} required value={form.temporary_password} onChange={set('temporary_password')} hint="At least 10 characters" />}
+          </>
+        ) : (
+          <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-xs text-ink-3">
+            Next step for them: open PharmaTrack, choose <strong className="text-ink-2">Create an account</strong> and sign up with <strong className="text-ink-2">{form.email.trim() || 'this email'}</strong>.
+          </p>
+        )}
       </form>
     </Modal>
   );
@@ -71,6 +91,13 @@ export default function Team() {
   const [removing, setRemoving] = useState(null);
   const members = useAsync(() => listMembers(pharmacy.id), [pharmacy.id]);
   const audit = useAsync(() => listAuditLog(pharmacy.id, 60), [pharmacy.id]);
+  const invites = useAsync(() => listInvites(pharmacy.id), [pharmacy.id]);
+  const reloadAll = () => { members.reload(); invites.reload(); audit.reload(); };
+
+  async function cancelInvite(invite) {
+    try { await revokeInvite(invite.id); toast.success(`Invite for ${invite.email} cancelled`); invites.reload(); }
+    catch (e) { toast.error(e.message); }
+  }
 
   async function change(member, patch, message) {
     try { await updateMember(member.id, patch); toast.success(message); members.reload(); audit.reload(); }
@@ -109,6 +136,26 @@ export default function Team() {
         )}
       </Panel>
 
+      {invites.data?.length > 0 && (
+        <Panel className="mt-4" title="Waiting to sign up" description="They join automatically when they create an account with this email." padded={false}>
+          <ul className="divide-y divide-line">
+            {invites.data.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                <Mail size={15} className="text-ink-3" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{i.full_name || i.email}</span>
+                  {i.full_name && <span className="ml-2 text-ink-3">{i.email}</span>}
+                </span>
+                <Badge>{ROLE_LABELS[i.role]}</Badge>
+                <span className="text-xs text-ink-3">{branches.find((b) => b.id === i.branch_id)?.name ?? 'All branches'}</span>
+                <span className="text-xs text-ink-3">since {date(i.created_at)}</span>
+                <Button size="xs" variant="ghost" onClick={() => cancelInvite(i)}>Cancel invite</Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       <Panel className="mt-4" title="Activity log" description="Recent changes by anyone in this pharmacy" padded={false}>
         <DataTable loading={audit.loading} rows={audit.data} columns={[
           { key: 'created_at', header: 'When', render: (a) => <span className="whitespace-nowrap text-ink-2">{dateTime(a.created_at)}</span> },
@@ -123,7 +170,7 @@ export default function Team() {
         ]} empty={<EmptyState compact title="No activity yet" />} />
       </Panel>
 
-      {inviting && <InviteModal onClose={() => setInviting(false)} onDone={() => { members.reload(); audit.reload(); }} />}
+      {inviting && <InviteModal onClose={() => setInviting(false)} onDone={reloadAll} />}
       <ConfirmDialog open={Boolean(removing)} onClose={() => setRemoving(null)} title={`Deactivate ${removing?.profile?.full_name}?`} confirmLabel="Deactivate"
         onConfirm={async () => { await change(removing, { is_active: false }, 'Access removed'); setRemoving(null); }}>
         They will be signed out of this pharmacy immediately. Their past bills and changes stay in the records.

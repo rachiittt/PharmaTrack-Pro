@@ -4,9 +4,9 @@ import { Toaster } from 'react-hot-toast';
 import { SessionProvider, useSession } from './context/SessionContext';
 import { AppShell } from './components/layout/AppShell';
 import { RequirePermission } from './components/layout/RequirePermission';
-import { ErrorState, PageLoader } from './components/ui/States';
+import { PageLoader } from './components/ui/States';
 import { homeFor } from './lib/roles';
-import { LoginPage, SignupPage, ResetPasswordPage, SetupRequired } from './pages/Auth';
+import { AccountProblem, LoginPage, SignupPage, ResetPasswordPage, SetupRequired } from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import NotFound from './pages/NotFound';
 
@@ -33,11 +33,11 @@ function guard(permission, what, element) {
 }
 
 function AppRoutes() {
-  const { status, error, refresh, pharmacy, role, isPlatformAdmin } = useSession();
+  const { status, error, refresh, pharmacy, role, isPlatformAdmin, signOut, user } = useSession();
 
   if (status === 'unconfigured') return <SetupRequired />;
   if (status === 'loading') return <div className="min-h-screen bg-bg"><PageLoader label="Opening PharmaTrack…" /></div>;
-  if (status === 'error') return <div className="min-h-screen bg-bg"><ErrorState error={error} onRetry={refresh} title="Could not load your account" /></div>;
+  if (status === 'error') return <AccountProblem error={error} onRetry={refresh} onSignOut={signOut} email={user?.email} />;
 
   if (status === 'signed_out') {
     return (

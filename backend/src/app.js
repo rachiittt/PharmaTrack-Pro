@@ -3,7 +3,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { requireAuth } = require('./middleware/auth');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { teamRouter } = require('./routes/team');
@@ -28,7 +28,7 @@ function createApp({ config, supabase, anthropic = null }) {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', ai: Boolean(anthropic), time: new Date().toISOString() });
+    res.json({ status: 'ok', ai: Boolean(anthropic), staff_passwords: Boolean(supabase.admin), time: new Date().toISOString() });
   });
 
   const limiter = rateLimit({
@@ -37,7 +37,7 @@ function createApp({ config, supabase, anthropic = null }) {
   });
   const aiLimiter = rateLimit({
     windowMs: 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false,
-    keyGenerator: (req) => req.user?.id ?? req.ip,
+    keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip),
     message: { error: 'Too many assistant requests. Wait a minute and try again.', code: 'RATE_LIMIT' },
   });
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { MailCheck } from 'lucide-react';
+import { AlertTriangle, DatabaseZap, LogOut, MailCheck, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Field';
@@ -191,6 +191,52 @@ export function SetupRequired() {
         <li>Restart <span className="code">npm run dev</span>.</li>
       </ol>
       <p className="mt-5 text-xs text-ink-3">Full steps are in the README under “Supabase configuration”.</p>
+    </AuthLayout>
+  );
+}
+
+/**
+ * Shown when the user is signed in but their account can't be loaded.
+ * Explains what happened, offers the fix, and always lets them retry or sign out.
+ */
+export function AccountProblem({ error, onRetry, onSignOut, email }) {
+  const [busy, setBusy] = useState(false);
+  const setup = error?.code === 'DB_SETUP';
+
+  async function retry() {
+    setBusy(true);
+    try { await onRetry(); } finally { setBusy(false); }
+  }
+
+  return (
+    <AuthLayout
+      title={setup ? 'The database needs setting up' : 'We couldn’t open your account'}
+      subtitle={email ? `Signed in as ${email}` : undefined}
+    >
+      <div className="space-y-5">
+        <div className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4">
+          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${setup ? 'bg-warning-soft text-warning' : 'bg-danger-soft text-danger'}`}>
+            {setup ? <DatabaseZap size={18} aria-hidden /> : <AlertTriangle size={18} aria-hidden />}
+          </div>
+          <div className="min-w-0 text-sm">
+            <p className="font-medium text-ink">{setup ? 'Some PharmaTrack tables or functions are missing.' : 'Something went wrong while loading your profile.'}</p>
+            <p className="mt-1 text-ink-3">{error?.message || 'Unexpected error.'}</p>
+          </div>
+        </div>
+
+        {setup && (
+          <ol className="list-decimal space-y-2 pl-5 text-sm text-ink-2">
+            <li>Open your Supabase project → <strong>SQL Editor</strong> → <strong>New query</strong>.</li>
+            <li>Paste the contents of <span className="code">supabase/setup-all.sql</span> (first-time setup), or the newest file in <span className="code">supabase/migrations</span> if you already ran it, and press <strong>Run</strong>.</li>
+            <li>Come back here and press <strong>Try again</strong>.</li>
+          </ol>
+        )}
+
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button size="lg" icon={RefreshCw} className="flex-1" loading={busy} onClick={retry}>Try again</Button>
+          <Button size="lg" variant="secondary" icon={LogOut} className="flex-1" onClick={onSignOut}>Sign out</Button>
+        </div>
+      </div>
     </AuthLayout>
   );
 }

@@ -1,8 +1,14 @@
 import { supabase, unwrap, rpc } from '../lib/supabase';
 import { apiRequest } from '../lib/api';
 
+/**
+ * Load the signed-in user's profile. Accounts created before the database was
+ * set up have no profile row; ensure_profile() creates it from the auth record.
+ */
 export async function getProfile(userId) {
-  return unwrap(await supabase.from('profiles').select('*').eq('id', userId).single());
+  const existing = unwrap(await supabase.from('profiles').select('*').eq('id', userId).maybeSingle());
+  if (existing) return existing;
+  return rpc('ensure_profile');
 }
 
 export async function updateProfile(userId, { full_name, phone }) {
@@ -63,7 +69,38 @@ export async function updateMember(memberId, input) {
   return unwrap(await supabase.from('pharmacy_members').update(input).eq('id', memberId).select().single());
 }
 
-/** Invitations need the Auth admin API, so they go through the backend. */
+/**
+ * Add a staff member by email (owner only, enforced in the database).
+ * Existing accounts join immediately; new emails get a pending invite that is
+ * accepted automatically when that person signs up.
+ */
+export function addStaffMember(pharmacyId, { email, fullName, role, branchId }) {
+  return rpc('add_staff_member', {
+    p_pharmacy_id: pharmacyId, p_email: email, p_role: role,
+    p_full_name: fullName || null, p_branch_id: branchId || null,
+  });
+}
+
+export async function listInvites(pharmacyId) {
+  return unwrap(await supabase.from('pharmacy_invites')
+    .select('id, email, full_name, role, branch_id, created_at')
+    .eq('pharmacy_id', pharmacyId).is('accepted_at', null).order('created_at', { ascending: false }));
+}
+
+export async function revokeInvite(inviteId) {
+  return unwrap(await supabase.from('pharmacy_invites').delete().eq('id', inviteId));
+}
+
+/** Which optional server features are available (never throws). */
+export async function serverCapabilities() {
+  try {
+    return await apiRequest('/health', { timeout: 4000 });
+  } catch {
+    return { status: 'down', ai: false, staff_passwords: false };
+  }
+}
+
+/** Create a login with a temporary password — needs the backend's service-role key. */
 export function inviteMember(pharmacyId, body) {
   return apiRequest(`/pharmacies/${pharmacyId}/members`, { method: 'POST', body });
 }

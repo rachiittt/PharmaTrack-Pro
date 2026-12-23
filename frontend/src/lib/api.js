@@ -28,6 +28,10 @@ export async function apiRequest(path, { method = 'GET', body, timeout = 30000 }
   }
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (!payload.error && [502, 503, 504].includes(res.status)) {
+      // The Vite dev proxy answers 502 when nothing is listening on the backend port.
+      throw new AppError('The PharmaTrack server is not running. Start it with “npm run dev” from the project folder, then try again.', { code: 'BACKEND_DOWN', status: res.status });
+    }
     throw new AppError(payload.error || `Request failed (${res.status})`, { code: payload.code, status: res.status });
   }
   return payload;

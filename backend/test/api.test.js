@@ -63,7 +63,7 @@ function fakeSupabase({ role = 'owner', tables = {} } = {}) {
       }, calls);
     },
   };
-  return { admin, forUser: () => userDb, inserts };
+  return { admin, authClient: { auth: admin.auth }, forUser: () => userDb, inserts };
 }
 
 async function withServer(app, fn) {
@@ -155,6 +155,20 @@ describe('staff invitations', () => {
     assert.deepEqual(tables, ['pharmacy_members', 'audit_logs']);
     assert.equal(supabase.inserts[0][1].role, 'cashier');
     assert.equal(supabase.inserts[0][1].pharmacy_id, PHARMACY);
+  });
+});
+
+describe('missing service-role key', () => {
+  test('staff invites explain what to configure instead of failing silently', async () => {
+    const supabase = { ...fakeSupabase(), admin: null };
+    supabase.authClient = fakeSupabase().authClient;
+    await withServer(createApp({ config, supabase }), async (base) => {
+      const res = await post(`${base}/api/pharmacies/${PHARMACY}/members`, { email: 'a@b.co', full_name: 'Ann', role: 'cashier' });
+      assert.equal(res.status, 503);
+      const body = await res.json();
+      assert.equal(body.code, 'SERVICE_ROLE_MISSING');
+      assert.match(body.error, /SUPABASE_SERVICE_ROLE_KEY/);
+    });
   });
 });
 

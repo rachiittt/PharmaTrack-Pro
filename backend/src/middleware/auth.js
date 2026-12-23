@@ -17,7 +17,7 @@ function requireAuth(supabase) {
       if (scheme !== 'Bearer' || !token) {
         throw new HttpError(401, 'UNAUTHENTICATED', 'Sign in to continue');
       }
-      const { data, error } = await supabase.admin.auth.getUser(token);
+      const { data, error } = await supabase.authClient.auth.getUser(token);
       if (error || !data?.user) {
         throw new HttpError(401, 'UNAUTHENTICATED', 'Your session has expired. Sign in again.');
       }

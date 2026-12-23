@@ -87,7 +87,7 @@ export default function Alerts() {
         )} />
       <Segmented className="mb-3" value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })}
         options={TABS.map((t) => ({ value: t.value, label: t.label, count: data ? rowsFor(t).length : undefined, tone: t.tone }))} />
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 text-sm">
           <p className="text-ink-2">{explain}</p>
           {rows?.length > 0 && totalValue > 0 && <p className="text-ink-3">{number(rows.length)} rows · <span className="num font-medium text-ink">{money(totalValue)}</span> at cost</p>}

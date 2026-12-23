@@ -80,7 +80,7 @@ export default function Suppliers() {
         <Stat label="Outstanding" value={money(outstanding)} tone={outstanding ? 'warning' : undefined} sub="unpaid purchase invoices" />
         <Stat label="Overdue" value={money(overdue)} tone={overdue ? 'danger' : undefined} sub="past due date" />
       </div>
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <div className="border-b border-line p-3">
           <div className="relative max-w-md">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />

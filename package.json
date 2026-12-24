@@ -9,7 +9,8 @@
     "lint": "npm run lint --prefix backend && npm run lint --prefix frontend",
     "test:db": "node supabase/tests/run-db-tests.mjs",
     "test": "npm run test:db && npm test --prefix backend && npm test --prefix frontend",
-    "seed:demo": "npm run seed:demo --prefix backend"
+    "seed:demo": "npm run seed:demo --prefix backend",
+    "deploy": "bash scripts/deploy-fly.sh"
   },
   "repository": {
     "type": "git",

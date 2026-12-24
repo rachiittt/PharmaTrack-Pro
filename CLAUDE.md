@@ -56,7 +56,8 @@ Reference docs (read when the task touches architecture, security or workflows):
 ## 2. Folder map
 
 ```
-package.json                root scripts (dev, test, lint, build, seed)
+package.json                root scripts (dev, test, lint, build, seed, deploy)
+scripts/deploy-fly.sh       Fly.io deploy of both apps; secrets from backend/.env → fly secrets, public values → build args
 .claude/launch.json         preview configs: "frontend" → Vite on :5173, "backend" → Express on :5001
 README.md, docs/            product/README, audit, system design, implementation summary
 
@@ -179,6 +180,10 @@ DEMO_PASSWORD='choose-a-strong-password' npm run seed:demo   # needs real servic
 
 ```bash
 npm run platform-admin --prefix backend -- you@example.com   # grant (--revoke to remove)
+```
+
+```bash
+npm run deploy             # Fly.io: API (backend/Dockerfile) + web (frontend/Dockerfile, nginx) — see README "Deployment"
 ```
 
 Browser preview: use the `.claude/launch.json` config named **`frontend`** (Vite only, `npm run dev:web --prefix frontend`); start the **`backend`** config as well when testing staff passwords or AI. They are separate because the preview tool sets `PORT`, which the backend would otherwise take. Never start servers with raw Bash.

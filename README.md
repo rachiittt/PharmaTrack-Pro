@@ -176,10 +176,37 @@ The database tests apply every migration to an in-process Postgres (PGlite) with
 
 ## Deployment
 
-1. **Database**: `supabase db push` to the production project, then set Auth URLs to the production domain.
-2. **Backend** (Render, Railway, Fly.io or any Node host): `npm start` in `backend/` with the environment variables above. Set `FRONTEND_URL` to the deployed frontend origin. Put it behind HTTPS.
-3. **Frontend** (Vercel, Netlify, Cloudflare Pages): build command `npm run build` in `frontend/`, output `dist/`. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_API_URL` (e.g. `https://api.example.com/api`). Add an SPA fallback so every path serves `index.html`.
-4. Camera scanning needs HTTPS (or `localhost`). USB scanners and manual entry work anywhere.
+### One command on Fly.io (Mumbai region)
+
+Both apps ship with a `Dockerfile` and `fly.toml`: the API (`backend/`, Node 22) and the web app (`frontend/`, the Vite build served by nginx with SPA fallback, long-cached hashed assets and security headers).
+
+```bash
+flyctl auth login
+```
+
+```bash
+npm run deploy
+```
+
+`scripts/deploy-fly.sh` creates the apps if needed, imports the API secrets from `backend/.env` into Fly's secret store (values are never printed or baked into an image), builds the web app with the **public** values from `frontend/.env.local`, and points each at the other (`VITE_API_URL` → `https://pharmatrack-pro-api.fly.dev/api`, `FRONTEND_URL` → `https://pharmatrack-pro-web.fly.dev`). Deploy one side with `scripts/deploy-fly.sh api` or `web`; rename with `API_APP=… WEB_APP=…`. Machines stop when idle and start on the next request.
+
+Then, once, in **Supabase → Authentication → URL Configuration** set the Site URL to the web app's URL and add `<web URL>/**` to Redirect URLs, so confirmation and password-reset emails open the live site.
+
+### Database
+
+New project: paste `supabase/setup-all.sql` into **SQL Editor → New query → Run**. Existing project: run only the migrations it does not have yet (newest: `20261224000010_catalogue_import.sql`), or `supabase db push`.
+
+### Other hosts
+
+- **Backend** (Render, Railway or any Node host): `npm start` in `backend/` with the variables from `backend/.env.example`; `FRONTEND_URL` = the deployed frontend origin (comma-separate several). HTTPS required.
+- **Frontend** (Vercel, Netlify, Cloudflare Pages): build `npm run build` in `frontend/`, output `dist/`, set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL` (e.g. `https://api.example.com/api`), optionally `VITE_COMPANY_NAME` and `VITE_CONTACT_EMAIL` for the Terms/Privacy pages, and add an SPA fallback to `index.html`.
+- Camera scanning needs HTTPS (or `localhost`). USB scanners and manual entry work anywhere.
+
+### Before you sell
+
+- Put your registered business name and support email in `VITE_COMPANY_NAME` / `VITE_CONTACT_EMAIL`, and have a lawyer review `frontend/src/pages/Legal.jsx` for your entity and plans.
+- Enable Supabase **Point-in-Time Recovery or daily backups** on a paid plan; free projects pause after a week without activity.
+- Subscription billing is not built in: plans (`free / starter / pro / enterprise`) and `active / suspended` status are set by a platform admin in the Platform screen.
 
 ## Security notes
 - Never commit `.env` files. Only `*.env.example` files are tracked.

@@ -8,17 +8,23 @@ const { requireAuth } = require('./middleware/auth');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { teamRouter } = require('./routes/team');
 const { aiRouter } = require('./routes/ai');
+const { createGuard } = require('./services/ai/provider');
 
 /**
  * The backend handles only what cannot run safely in the browser:
  *   - staff invitations (Supabase Auth admin API, service-role key)
- *   - AI features (Anthropic API key, quotas, output validation)
+ *   - AI features (free Gemini/Groq or Anthropic key, spending guard, quotas, output validation)
  * Every other read/write goes from the client straight to Supabase, where
  * RLS policies and SECURITY DEFINER RPCs are the enforcement layer.
  *
  * Dependencies are injected so tests can run without network services.
  */
-function createApp({ config, supabase, anthropic = null }) {
+function createApp({ config, supabase, ai = null, anthropic = null }) {
+  // `anthropic` (an SDK client) is accepted for backwards compatibility.
+  if (!ai && anthropic) {
+    const model = config.AI_MODEL ?? 'claude-opus-5-5';
+    ai = { kind: 'anthropic', label: 'Anthropic Claude', free: false, model, visionModel: model, pdf: true, client: anthropic, guard: createGuard() };
+  }
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -28,7 +34,7 @@ function createApp({ config, supabase, anthropic = null }) {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', ai: Boolean(anthropic), staff_passwords: Boolean(supabase.admin), time: new Date().toISOString() });
+    res.json({ status: 'ok', ai: Boolean(ai) && ai.guard.state().available, staff_passwords: Boolean(supabase.admin), time: new Date().toISOString() });
   });
 
   const limiter = rateLimit({
@@ -43,7 +49,7 @@ function createApp({ config, supabase, anthropic = null }) {
 
   const pharmacy = express.Router({ mergeParams: true });
   pharmacy.use('/members', teamRouter({ supabase, config }));
-  pharmacy.use('/ai', aiLimiter, aiRouter({ supabase, config, anthropic }));
+  pharmacy.use('/ai', aiLimiter, aiRouter({ supabase, config, ai }));
 
   app.use('/api/pharmacies/:pharmacyId', limiter, requireAuth(supabase), pharmacy);
 

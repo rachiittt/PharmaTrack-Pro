@@ -48,7 +48,7 @@ deploy_api() {
   ensure_app "$API_APP"
   echo "Setting API secrets (values not shown)…"
   {
-    for k in SUPABASE_URL SUPABASE_ANON_KEY ANTHROPIC_API_KEY AI_MODEL AI_DAILY_LIMIT_PER_PHARMACY; do
+    for k in SUPABASE_URL SUPABASE_ANON_KEY GEMINI_API_KEY GROQ_API_KEY ANTHROPIC_API_KEY AI_PROVIDER AI_API_KEY AI_BASE_URL AI_MODEL AI_VISION_MODEL AI_DAILY_LIMIT_PER_PHARMACY; do
       v="$(envval backend/.env "$k")"
       [[ -n "$v" ]] && printf '%s=%s\n' "$k" "$v"
     done

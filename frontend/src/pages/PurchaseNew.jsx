@@ -290,9 +290,11 @@ export default function PurchaseNew() {
             {filePath ? (
               <div className="space-y-3">
                 <p className="truncate text-sm text-ink-2" title={fileName}>{fileName}</p>
-                {ai.data?.configured ? (
+                {ai.data?.configured && ai.data?.invoice_reading ? (
                   <Button variant="soft" icon={Sparkles} className="w-full" onClick={runExtraction} loading={extracting}>Read lines from invoice</Button>
-                ) : <p className="text-xs text-ink-3">Automatic reading is available when the assistant is enabled on the server.</p>}
+                ) : <p className="text-xs text-ink-3">{ai.data?.configured
+                  ? 'The current AI provider can’t read invoice images — enter the lines by hand.'
+                  : 'Automatic reading works when the AI assistant is switched on (free with a Gemini key).'}</p>}
                 <button type="button" onClick={() => fileInput.current?.click()} className="text-xs font-medium text-primary hover:underline">Replace file</button>
               </div>
             ) : (

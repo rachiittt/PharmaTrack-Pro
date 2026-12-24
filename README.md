@@ -152,6 +152,16 @@ The UI hides what a role cannot use, but enforcement is in the database: RLS pol
 
 ## AI integration
 
+**Free by default.** Get a key at [Google AI Studio](https://aistudio.google.com/apikey) (Google account, **no card**) and add it to `backend/.env`:
+
+```
+GEMINI_API_KEY=your-key
+```
+
+Restart the backend and the assistant and invoice reading switch on. Groq's free tier also works (`GROQ_API_KEY=…`; no invoice reading unless `AI_VISION_MODEL` is set), as does any OpenAI-compatible endpoint (`AI_API_KEY` + `AI_BASE_URL`). Anthropic Claude (`ANTHROPIC_API_KEY`) is supported but **paid per token**; free keys win when several are set, and `AI_PROVIDER` forces one. `AI_MODEL` overrides the default model (`gemini-flash-latest` for Gemini).
+
+**Never pays by surprise.** `backend/src/services/ai/provider.js` guards every call: if the provider ever answers that payment, billing or credit is needed, AI switches itself **off until someone restarts the server on purpose**, and the app says so. When a free daily allowance runs out, the assistant pauses and retries an hour later; the rest of the app keeps working. Keep the AI account free of any card and it cannot charge you.
+
 - Runs only on the backend. The API key never reaches the browser.
 - The assistant calls **read-only tools** that execute the pharmacy's own RPCs with the **signed-in user's** token, so RLS scopes every answer. No tool exposes customer, prescription or staff data.
 - Numbers come from deterministic SQL (`reorder_suggestions`, `expiry_risk`, `stock_alerts`, `dashboard_summary`). The model explains them, and the same tables are shown in the UI without AI.
@@ -159,6 +169,7 @@ The UI hides what a role cannot use, but enforcement is in the database: RLS pol
 - It declines diagnosis, dosing, interaction and substitution questions.
 - **Invoice reading** uploads the file to private storage, extracts it with a strict JSON schema, validates the result, matches it to the catalogue and returns a **draft** with per-line warnings. The user reviews it and saves through the normal purchase validation.
 - Per-pharmacy daily quota. Usage metadata (not prompt text) is stored in `ai_requests`.
+- On free tiers the provider may use what is sent to improve its service; customer names and phones are stripped first, so only stock and sales figures leave the server.
 
 Planned: natural-language reports over `sales_report`, better demand forecasting than moving averages, and supplier price comparison. See [SYSTEM_DESIGN.md §7](docs/SYSTEM_DESIGN.md#7-ai-architecture).
 

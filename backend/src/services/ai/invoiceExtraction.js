@@ -173,4 +173,8 @@ async function extractInvoice({ client, model, fileBuffer, extension }) {
   return { extraction: parsed.data, usage: response.usage };
 }
 
-module.exports = { extractInvoice, buildDraft, normalizeExpiry, normalizeDate, OUTPUT_SCHEMA, MEDIA_TYPES };
+const EXTRACTION_PROMPT = 'This is a supplier purchase invoice for a pharmacy. Transcribe the header and every medicine line exactly as printed. '
+  + 'Use null for anything not printed or unreadable — do not guess. Quantity is billed units; free/scheme units go in free_quantity. '
+  + 'purchase_price is the per-unit rate before GST.';
+
+module.exports = { extractInvoice, buildDraft, normalizeExpiry, normalizeDate, OUTPUT_SCHEMA, MEDIA_TYPES, extractionSchema, EXTRACTION_PROMPT };

@@ -58,6 +58,14 @@ export default function Assistant() {
   const [asking, setAsking] = useState(false);
   const input = useRef(null);
   const configured = status.data?.configured;
+  const reason = status.data?.reason;
+  // Why the assistant is off, in plain words (see backend/src/services/ai/provider.js).
+  const OFF = {
+    AI_NOT_CONFIGURED: ['The AI assistant isn’t switched on yet', <>Add a free <span className="code">GEMINI_API_KEY</span> (Google AI Studio, no card needed) to <span className="code">backend/.env</span> and restart the backend.</>],
+    AI_FREE_LIMIT: ['Today’s free AI allowance is used up', 'It will try again later. Everything else keeps working.'],
+    AI_BILLING_STOPPED: ['The assistant was switched off to avoid charges', 'The AI provider asked for payment, so it was turned off automatically. No charge was made.'],
+  };
+  const [offTitle, offBody] = OFF[reason] ?? OFF.AI_NOT_CONFIGURED;
 
   async function ask(q) {
     const text = (q ?? question).trim();
@@ -78,14 +86,15 @@ export default function Assistant() {
 
   return (
     <>
-      <PageHeader title="Assistant" description="Answers from your own stock and sales data. Suggestions only — nothing changes until you act." />
+      <PageHeader title="Assistant"
+        description={`Answers from your own stock and sales data. Suggestions only — nothing changes until you act.${configured && status.data?.provider ? ` Powered by ${status.data.provider}.` : ''}`} />
 
       <div className="grid gap-4 xl:grid-cols-[1fr_440px]">
         <Panel padded={false} className="flex min-h-[520px] flex-col">
           {status.error && !configured && <div className="p-4"><ErrorState compact error={status.error} title="Assistant unavailable" onRetry={status.reload} /></div>}
           {status.data && !configured && (
-            <div className="p-4"><InlineAlert tone="info" icon={Info} title="The AI assistant isn't enabled on this server">
-              Set <span className="code">ANTHROPIC_API_KEY</span> on the backend to turn it on. The reorder and expiry-risk tables on the right work without it.
+            <div className="p-4"><InlineAlert tone={reason === 'AI_BILLING_STOPPED' ? 'warning' : 'info'} icon={Info} title={offTitle}>
+              {offBody} The reorder and expiry-risk tables work without it.
             </InlineAlert></div>
           )}
           <div className="flex-1 space-y-5 overflow-y-auto scroll-thin p-5" aria-live="polite">

@@ -285,5 +285,109 @@ describe('invoice draft building', () => {
   });
 });
 
+describe('free AI providers and the never-pay guard', () => {
+  const { resolveProvider, createGuard } = require('../src/services/ai/provider');
+  const { createOpenAiClient, askAssistantOpenAI } = require('../src/services/ai/openaiCompat');
+  const base = { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'anon-key-0123456789abcdef', SUPABASE_SERVICE_ROLE_KEY: 'service-key-0123456789abcdef' };
+  const resolve = (env) => resolveProvider(loadConfig({ ...base, ...env }));
+
+  test('free providers are chosen before paid ones; AI_PROVIDER overrides', () => {
+    const g = resolve({ GEMINI_API_KEY: 'g-key', ANTHROPIC_API_KEY: 'sk-ant-x' });
+    assert.equal(g.name, 'gemini');
+    assert.equal(g.free, true);
+    assert.equal(g.model, 'gemini-flash-latest');
+    assert.equal(g.visionModel, 'gemini-flash-latest');
+    const groq = resolve({ GROQ_API_KEY: 'gsk-x' });
+    assert.equal(groq.name, 'groq');
+    assert.equal(groq.visionModel, null, 'Groq preset cannot read invoices unless a vision model is set');
+    assert.equal(resolve({ ANTHROPIC_API_KEY: 'sk-ant-x' }).free, false);
+    assert.equal(resolve({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', AI_PROVIDER: 'anthropic' }).name, 'anthropic');
+    assert.equal(resolve({ GEMINI_API_KEY: 'g', AI_MODEL: 'gemini-custom' }).model, 'gemini-custom');
+    assert.equal(resolve({}), null);
+    assert.equal(resolve({ AI_API_KEY: 'x' }), null, 'a custom endpoint needs AI_BASE_URL');
+  });
+
+  test('a payment demand switches AI off for good; a free-quota 429 only pauses it', () => {
+    let t = 1_000_000;
+    const guard = createGuard({ now: () => t });
+    // Gemini-style daily quota error mentions billing but is a 429: pause, never stop.
+    const quota = guard.classify(429, '{"error":{"status":"RESOURCE_EXHAUSTED","message":"You exceeded your current quota, please check your plan and billing details."}}');
+    assert.equal(quota.code, 'AI_FREE_LIMIT');
+    assert.throws(() => guard.check(), /free AI allowance/);
+    t += 61 * 60 * 1000;
+    assert.doesNotThrow(() => guard.check(), 'the pause lifts after an hour');
+    assert.equal(guard.classify(429, 'Rate limit reached for requests per minute').code, 'AI_BUSY');
+    assert.equal(guard.classify(401, 'invalid api key').code, 'AI_KEY_INVALID');
+    assert.equal(guard.state().available, true);
+    // A real payment demand stops AI permanently.
+    assert.equal(guard.classify(402, 'Payment Required').code, 'AI_BILLING_STOPPED');
+    t += 365 * 24 * 3600 * 1000;
+    assert.throws(() => guard.check(), /asked for payment/);
+    assert.deepEqual(guard.state(), { available: false, reason: 'AI_BILLING_STOPPED' });
+    const other = createGuard();
+    assert.equal(other.classify(400, 'Billing is not enabled for this project. Upgrade your plan.').code, 'AI_BILLING_STOPPED');
+    // Real Gemini response (24 Dec 2026) for a project without a free tier.
+    const gemini = createGuard();
+    const real = '{"error":{"code":403,"message":"The Gemini API free tier is not available for this project. To use the Gemini API, please set up billing to upgrade to the paid tier at https://aistudio.google.com/billing.","status":"PERMISSION_DENIED"}}';
+    assert.equal(gemini.classify(403, real).code, 'AI_BILLING_STOPPED');
+    assert.throws(() => gemini.check(), /asked for payment/);
+  });
+
+  test('OpenAI-compatible tool loop runs read-only tools and never forwards non-whitelisted fields', async () => {
+    const requests = [];
+    const replies = [
+      { choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_stock_alerts', arguments: '{}' } }] } }], usage: { prompt_tokens: 11, completion_tokens: 4 } },
+      { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Dolo 650 is low (3 left).' } }], usage: { prompt_tokens: 20, completion_tokens: 7 } },
+    ];
+    const fetchImpl = async (url, init) => {
+      requests.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return { ok: true, status: 200, json: async () => replies.shift() };
+    };
+    const client = createOpenAiClient({ baseUrl: 'https://free.example/v1/', apiKey: 'free-key', guard: createGuard(), fetchImpl });
+    const db = { rpc: async () => ({ data: { thresholds: {}, expired: [], expiring_critical: [], expiring_warning: [], low_stock: [{ name: 'Dolo 650', sellable_qty: 3, min_stock_level: 40, secret: 'x' }], out_of_stock: [], slow_moving: [], dead_stock: [] }, error: null }) };
+    const out = await askAssistantOpenAI({ client, model: 'gemini-flash-latest', db, ctx: { pharmacyId: PHARMACY, branchId: null }, question: 'What is low?' });
+    assert.equal(out.answer, 'Dolo 650 is low (3 left).');
+    assert.deepEqual(out.toolsUsed, ['get_stock_alerts']);
+    assert.deepEqual(out.usage, { input_tokens: 31, output_tokens: 11 });
+    assert.equal(requests[0].url, 'https://free.example/v1/chat/completions');
+    assert.equal(requests[0].headers.Authorization, 'Bearer free-key');
+    assert.equal(requests[0].body.tools[0].type, 'function');
+    assert.equal(requests[0].body.messages[0].role, 'system');
+    const toolMsg = requests[1].body.messages.find((m) => m.role === 'tool');
+    assert.equal(toolMsg.tool_call_id, 'c1');
+    assert.ok(!toolMsg.content.includes('secret'), 'only whitelisted fields reach the model');
+  });
+
+  test('after a payment demand the routes refuse AI without calling the provider again', async () => {
+    let calls = 0;
+    const guard = createGuard();
+    const fetchImpl = async () => { calls += 1; return { ok: false, status: 402, text: async () => 'Payment Required' }; };
+    const ai = { kind: 'openai', label: 'Google Gemini (free tier)', free: true, model: 'm', visionModel: 'm', pdf: true, guard,
+      client: createOpenAiClient({ baseUrl: 'https://free.example/v1', apiKey: 'k', guard, fetchImpl }) };
+    await withServer(createApp({ config, supabase: fakeSupabase(), ai }), async (srv) => {
+      const first = await post(`${srv}/api/pharmacies/${PHARMACY}/ai/ask`, { question: 'What is low on stock?' });
+      assert.equal(first.status, 503);
+      assert.equal((await first.json()).code, 'AI_BILLING_STOPPED');
+      const second = await post(`${srv}/api/pharmacies/${PHARMACY}/ai/ask`, { question: 'What is low on stock?' });
+      assert.equal(second.status, 503);
+      assert.equal(calls, 1, 'no further provider calls once stopped');
+      const status = await (await fetch(`${srv}/api/pharmacies/${PHARMACY}/ai/status`, { headers: { authorization: 'Bearer valid-token' } })).json();
+      assert.equal(status.configured, false);
+      assert.equal(status.reason, 'AI_BILLING_STOPPED');
+      const health = await (await fetch(`${srv}/api/health`)).json();
+      assert.equal(health.ai, false);
+    });
+  });
+
+  test('a provider without vision answers invoice reading with a clear 501', async () => {
+    const ai = { kind: 'openai', label: 'Groq (free tier)', free: true, model: 'm', visionModel: null, pdf: false, guard: createGuard(), client: {} };
+    await withServer(createApp({ config, supabase: fakeSupabase(), ai }), async (srv) => {
+      const res = await post(`${srv}/api/pharmacies/${PHARMACY}/ai/invoice-extract`, { file_path: `${PHARMACY}/inv.jpg` });
+      assert.equal(res.status, 501);
+      assert.equal((await res.json()).code, 'AI_NO_VISION');
+    });
+  });
+});
+
 before(() => {});
 after(() => {});

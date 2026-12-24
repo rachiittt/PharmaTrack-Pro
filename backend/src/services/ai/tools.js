@@ -158,4 +158,12 @@ async function runTool(db, ctx, name, rawInput) {
   }
 }
 
-module.exports = { anthropicTools, runTool, toolNames: [...byName.keys()] };
+/** The same tools in the OpenAI-compatible "function" format (Gemini, Groq…). */
+function openaiTools() {
+  return definitions.map((d) => ({
+    type: 'function',
+    function: { name: d.name, description: d.description, parameters: d.input_schema },
+  }));
+}
+
+module.exports = { anthropicTools, openaiTools, runTool, toolNames: [...byName.keys()] };

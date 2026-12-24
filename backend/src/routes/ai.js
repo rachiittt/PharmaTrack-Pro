@@ -7,6 +7,14 @@ const { requireMember } = require('../middleware/auth');
 const { HttpError, unwrap } = require('../lib/errors');
 const { askAssistant } = require('../services/ai/assistant');
 const { extractInvoice, buildDraft, MEDIA_TYPES } = require('../services/ai/invoiceExtraction');
+const { askAssistantOpenAI, extractInvoiceOpenAI } = require('../services/ai/openaiCompat');
+const { AiUnavailableError } = require('../services/ai/provider');
+
+const UNAVAILABLE_STATUS = { AI_BUSY: 429, AI_FREE_LIMIT: 429, AI_BILLING_STOPPED: 503, AI_KEY_INVALID: 502 };
+/** Guard/provider states become clear HTTP errors instead of a generic 502. */
+const toHttp = (err) => (err instanceof AiUnavailableError
+  ? new HttpError(UNAVAILABLE_STATUS[err.code] ?? 503, err.code, err.message)
+  : err);
 
 const askSchema = z.object({
   question: z.string().trim().min(3).max(500),
@@ -20,11 +28,12 @@ const invoiceSchema = z.object({
 const MAX_INVOICE_BYTES = 10 * 1024 * 1024;
 
 /**
- * AI endpoints. The Anthropic key never leaves the server, every data lookup
+ * AI endpoints. The provider key never leaves the server, every data lookup
  * runs with the caller's RLS-scoped client, outputs are suggestions only, and
  * usage metadata (never prompt content) is logged per pharmacy for quotas.
+ * `ai` is { kind: 'anthropic'|'openai', label, free, model, visionModel, pdf, client, guard } or null.
  */
-function aiRouter({ supabase, config, anthropic }) {
+function aiRouter({ supabase, config, ai }) {
   const router = Router({ mergeParams: true });
   const staff = requireMember('owner', 'manager', 'pharmacist');
 
@@ -49,13 +58,22 @@ function aiRouter({ supabase, config, anthropic }) {
   }
 
   function requireConfigured() {
-    if (!anthropic) {
-      throw new HttpError(503, 'AI_NOT_CONFIGURED', 'The assistant is not configured on this server (ANTHROPIC_API_KEY is missing).');
+    if (!ai) {
+      throw new HttpError(503, 'AI_NOT_CONFIGURED', 'The assistant is not configured on this server. Add a free GEMINI_API_KEY (or GROQ_API_KEY) to backend/.env and restart.');
     }
+    try { ai.guard.check(); } catch (err) { throw toHttp(err); }
   }
 
   router.get('/status', staff, (_req, res) => {
-    res.json({ configured: Boolean(anthropic), model: anthropic ? config.AI_MODEL : null });
+    const state = ai ? ai.guard.state() : { available: false, reason: 'AI_NOT_CONFIGURED' };
+    res.json({
+      configured: Boolean(ai) && state.available,
+      reason: state.reason,
+      provider: ai?.label ?? null,
+      free: ai?.free ?? null,
+      model: ai?.model ?? null,
+      invoice_reading: Boolean(ai?.visionModel),
+    });
   });
 
   router.post('/ask', staff, validate(askSchema), async (req, res, next) => {
@@ -63,8 +81,9 @@ function aiRouter({ supabase, config, anthropic }) {
       requireConfigured();
       const { pharmacyId, branchId } = req.membership;
       await enforceQuota(pharmacyId);
-      const result = await askAssistant({
-        client: anthropic, model: config.AI_MODEL, db: req.db,
+      const ask = ai.kind === 'anthropic' ? askAssistant : askAssistantOpenAI;
+      const result = await ask({
+        client: ai.client, model: ai.model, db: req.db,
         ctx: { pharmacyId, branchId: branchId ?? req.validatedBody.branch_id ?? null },
         question: req.validatedBody.question,
       });
@@ -72,7 +91,7 @@ function aiRouter({ supabase, config, anthropic }) {
       res.json({ answer: result.answer, tools_used: [...new Set(result.toolsUsed)], truncated: Boolean(result.truncated) });
     } catch (err) {
       if (req.membership && !(err instanceof HttpError)) await logUsage(req, 'assistant', 'error').catch(() => {});
-      next(err);
+      next(toHttp(err));
     }
   });
 
@@ -86,6 +105,12 @@ function aiRouter({ supabase, config, anthropic }) {
       }
       const extension = file_path.split('.').pop().toLowerCase();
       if (!MEDIA_TYPES[extension]) throw new HttpError(400, 'INVALID_INPUT', 'Upload a PDF, PNG, JPG or WEBP invoice');
+      if (!ai.visionModel) {
+        throw new HttpError(501, 'AI_NO_VISION', `${ai.label} can't read invoice images. Enter the invoice by hand, or use a free Gemini key.`);
+      }
+      if (extension === 'pdf' && !ai.pdf) {
+        throw new HttpError(400, 'INVALID_INPUT', 'This AI provider reads photos only. Upload a JPG or PNG of the invoice.');
+      }
       await enforceQuota(pharmacyId);
 
       // Download with the caller's client so storage RLS decides access.
@@ -94,12 +119,15 @@ function aiRouter({ supabase, config, anthropic }) {
       const buffer = Buffer.from(await blob.arrayBuffer());
       if (buffer.length > MAX_INVOICE_BYTES) throw new HttpError(413, 'PAYLOAD_TOO_LARGE', 'Invoice files must be under 10 MB');
 
-      const { extraction, usage } = await extractInvoice({ client: anthropic, model: config.AI_MODEL, fileBuffer: buffer, extension });
+      const { extraction, usage } = ai.kind === 'anthropic'
+        ? await extractInvoice({ client: ai.client, model: ai.visionModel, fileBuffer: buffer, extension })
+        : await extractInvoiceOpenAI({ client: ai.client, model: ai.visionModel, fileBuffer: buffer, mediaType: MEDIA_TYPES[extension] });
       const products = unwrap(await req.db.from('products').select('id, name').eq('pharmacy_id', pharmacyId).eq('is_archived', false));
       await logUsage(req, 'invoice_ocr', 'ok', usage);
       res.json(buildDraft(extraction, products));
     } catch (err) {
       if (req.membership && !(err instanceof HttpError)) await logUsage(req, 'invoice_ocr', 'error').catch(() => {});
+      if (err instanceof AiUnavailableError) return next(toHttp(err));
       if (!(err instanceof HttpError) && err?.message) {
         return next(new HttpError(502, 'AI_FAILED', err.message.slice(0, 200)));
       }

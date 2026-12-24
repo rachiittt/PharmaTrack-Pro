@@ -1,9 +1,10 @@
 'use strict';
 
-const Anthropic = require('@anthropic-ai/sdk');
 const { loadConfig } = require('./config');
 const { createSupabaseFactory } = require('./lib/supabase');
 const { createApp } = require('./app');
+const { resolveProvider, createGuard } = require('./services/ai/provider');
+const { createOpenAiClient } = require('./services/ai/openaiCompat');
 
 let config;
 try {
@@ -14,13 +15,23 @@ try {
 }
 
 const supabase = createSupabaseFactory(config);
-const anthropic = config.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: config.ANTHROPIC_API_KEY }) : null;
-const app = createApp({ config, supabase, anthropic });
+// AI: free providers first (Gemini, Groq); Anthropic only if it is the one configured.
+const provider = resolveProvider(config);
+let ai = null;
+if (provider) {
+  const guard = createGuard();
+  const client = provider.kind === 'anthropic'
+    ? new (require('@anthropic-ai/sdk'))({ apiKey: provider.apiKey })
+    : createOpenAiClient({ baseUrl: provider.baseUrl, apiKey: provider.apiKey, guard });
+  ai = { ...provider, client, guard };
+  delete ai.apiKey;
+}
+const app = createApp({ config, supabase, ai });
 
 const server = app.listen(config.PORT, async () => {
   console.log(`PharmaTrack Pro API listening on :${config.PORT} (${config.NODE_ENV})`);
   console.log(`  CORS origin: ${config.FRONTEND_URL}`);
-  console.log(`  AI features: ${anthropic ? `enabled (${config.AI_MODEL})` : 'disabled — set ANTHROPIC_API_KEY to enable'}`);
+  console.log(`  AI features: ${ai ? `enabled — ${ai.label}, model ${ai.model}${ai.free ? '' : ' (PAID per token)'}` : 'disabled — add a free GEMINI_API_KEY to enable'}`);
   console.log(`  Staff invites: ${supabase.admin ? 'enabled' : 'disabled — set SUPABASE_SERVICE_ROLE_KEY in backend/.env'}`);
   try {
     const res = await fetch(`${config.SUPABASE_URL}/auth/v1/health`, { headers: { apikey: config.SUPABASE_ANON_KEY } });

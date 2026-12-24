@@ -35,7 +35,7 @@ function Privacy() {
         <p>Stock and money changes are written to an append-only ledger and audit log, so every change can be traced to the person who made it.</p>
       </Section>
       <Section title="The AI assistant">
-        <p>The assistant is optional. When you use it, your question and the read-only figures needed to answer it are sent to Anthropic’s Claude API from our server. Customer names and phone numbers are removed first, the assistant cannot change any record, and we store only usage counts — not the text of your questions.</p>
+        <p>The assistant is optional. When you use it, your question and the read-only figures needed to answer it are sent from our server to the AI provider we have configured (for example Google Gemini). On free tiers the provider may use what is sent to improve its services. Customer names and phone numbers are removed first, the assistant cannot change any record, and we store only usage counts — not the text of your questions.</p>
       </Section>
       <Section title="Cookies and tracking">
         <p>We use your browser’s storage only to keep you signed in and to remember preferences such as the light or dark theme. There are no advertising or third-party tracking cookies.</p>

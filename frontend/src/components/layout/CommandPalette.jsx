@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardList, CornerDownLeft, Loader2, Moon, Package, PackagePlus, Search, ShoppingCart, Sun } from 'lucide-react';
+import { ClipboardList, CornerDownLeft, FileUp, Loader2, Moon, Package, PackagePlus, Search, ShoppingCart, Sun } from 'lucide-react';
 import { useSession } from '../../context/SessionContext';
 import { useDebounced } from '../../hooks/useAsync';
 import { listProductOptions } from '../../services/inventory';
@@ -51,6 +51,7 @@ export function CommandPalette({ open, onClose, dark, onToggleTheme }) {
       can('pos.use') && { id: 'a-bill', label: 'New bill', hint: 'Point of sale', icon: ShoppingCart, run: () => navigate('/pos') },
       can('purchases.create') && { id: 'a-grn', label: 'Receive stock', hint: 'Enter a supplier invoice', icon: ClipboardList, run: () => navigate('/purchases/new') },
       can('inventory.edit') && { id: 'a-product', label: 'Add a product', hint: 'Inventory', icon: PackagePlus, run: () => navigate('/inventory?new=1') },
+      can('inventory.edit') && { id: 'a-import', label: 'Import products from CSV', hint: 'Inventory', icon: FileUp, run: () => navigate('/inventory?import=1') },
       { id: 'a-theme', label: dark ? 'Switch to light theme' : 'Switch to dark theme', hint: 'Appearance', icon: dark ? Sun : Moon, run: onToggleTheme },
     ].filter(Boolean).filter((a) => match(a.label));
     const pages = NAV.flatMap((g) => g.items.filter((i) => !i.perm || can(i.perm)).map((i) => ({

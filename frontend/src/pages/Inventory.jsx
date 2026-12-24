@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Boxes, Download, Info, Plus, ScanLine, Search } from 'lucide-react';
+import { Boxes, Download, FileUp, Info, Plus, ScanLine, Search } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAsync, useDebounced } from '../hooks/useAsync';
 import { useBarcodeWedge } from '../hooks/useBarcodeWedge';
@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, InlineAlert } from '../components/ui/States';
 import { ScheduleBadge, StockBadge, Badge } from '../components/ui/Badge';
 import { BarcodeScanner } from '../components/scanner/BarcodeScanner';
 import { ProductFormModal } from '../components/inventory/ProductFormModal';
+import { ImportCatalogueModal } from '../components/inventory/ImportCatalogueModal';
 
 const PAGE = 50;
 
@@ -30,6 +31,8 @@ export default function Inventory() {
   const [scanOpen, setScanOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(params.get('new') === '1');
   const [newBarcode, setNewBarcode] = useState(null);
+  const [importLocal, setImportOpen] = useState(false);
+  const importOpen = importLocal || params.get('import') === '1';
   const [notFound, setNotFound] = useState(null);
   const q = useDebounced(search.trim(), 250);
 
@@ -46,7 +49,7 @@ export default function Inventory() {
       else setNotFound(code);
     } catch (e) { toast.error(e.message); }
   }, [pharmacy.id, navigate]);
-  useBarcodeWedge(onCode, { enabled: !formOpen && !scanOpen });
+  useBarcodeWedge(onCode, { enabled: !formOpen && !scanOpen && !importOpen });
 
   function changeStatus(v) { setStatus(v); setPage(1); setParams(v === 'all' ? {} : { status: v }, { replace: true }); }
 
@@ -93,6 +96,7 @@ export default function Inventory() {
         description={`${data?.total ?? '…'} products${branch ? ` · stock shown for ${branch.name}` : ''}`}
         actions={(
           <>
+            {can('inventory.edit') && <Button variant="secondary" icon={FileUp} onClick={() => setImportOpen(true)}>Import</Button>}
             <Button variant="secondary" icon={Download} onClick={exportCsv}>Export</Button>
             <Button variant="secondary" icon={ScanLine} onClick={() => setScanOpen(true)}>Scan</Button>
             {can('inventory.edit') && <Button icon={Plus} onClick={() => { setNewBarcode(null); setFormOpen(true); }}>Add product</Button>}
@@ -147,6 +151,10 @@ export default function Inventory() {
       <BarcodeScanner open={scanOpen} onClose={() => setScanOpen(false)} onDetected={onCode} title="Find product by barcode" />
       <ProductFormModal open={formOpen} initialBarcode={newBarcode} onClose={() => { setFormOpen(false); if (params.get('new')) setParams({}, { replace: true }); }}
         onSaved={(p) => { reload(); navigate(`/inventory/${p.id}`); }} />
+      {can('inventory.edit') && (
+        <ImportCatalogueModal open={importOpen} onImported={() => { setPage(1); reload(); }}
+          onClose={() => { setImportOpen(false); if (params.get('import')) setParams({}, { replace: true }); }} />
+      )}
     </>
   );
 }

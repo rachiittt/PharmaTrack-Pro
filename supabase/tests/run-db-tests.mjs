@@ -529,6 +529,59 @@ await test('invite for a new email joins the pharmacy automatically on sign-up',
   assert.equal(sales.length, 2, 'the new member can now read the pharmacy catalogue');
 });
 
+console.log('\nCatalogue import (CSV)');
+const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+await test('pharmacist imports products with opening stock in one call; existing products are reused', async () => {
+  const rows = [
+    { name: 'Azithral 500', generic_name: 'Azithromycin', barcode: '8901234500017', category: 'Tablet', schedule: 'h', gst_rate: '12',
+      batch_no: 'AZ01', expiry_date: inDays(400), quantity: '30', purchase_price: '70', selling_price: '95', mrp: '99.5' },
+    { name: 'paracip 500', barcode: '8901234567890', batch_no: 'PC-IMP', expiry_date: inDays(300), quantity: '12', mrp: '30' },
+    { name: 'Digene Gel', category: 'Syrup', gst_rate: '18' },
+  ];
+  const r = await as(pharmacistA, async ({ one }) => (await one(
+    'select public.import_catalogue($1, $2, $3::jsonb) as r', [pharmacyA, branchA, JSON.stringify(rows)])).r);
+  assert.deepEqual(r, { rows: 3, created: 2, matched: 1, batches: 2, units: 42 });
+  const az = (await db.query(`select id, schedule from public.products where pharmacy_id = $1 and barcode = '8901234500017'`, [pharmacyA])).rows[0];
+  assert.equal(az.schedule, 'H');
+  const batch = (await db.query('select quantity, selling_price, mrp from public.medicine_batches where product_id = $1', [az.id])).rows[0];
+  assert.deepEqual([batch.quantity, Number(batch.selling_price), Number(batch.mrp)], [30, 95, 99.5]);
+  const reused = (await db.query(`select quantity from public.medicine_batches where product_id = $1 and batch_no = 'PC-IMP'`, [productA])).rows[0];
+  assert.equal(reused.quantity, 12, 'matched product (by barcode) gets the new batch');
+  const drift = (await db.query(
+    `select count(*)::int as n from public.medicine_batches b where b.pharmacy_id = $1
+       and b.quantity <> (select coalesce(sum(quantity_change), 0) from public.stock_movements m where m.batch_id = b.id)`, [pharmacyA])).rows[0].n;
+  assert.equal(drift, 0, 'ledger matches every batch after import');
+  const audit = (await db.query(`select id from public.audit_logs where pharmacy_id = $1 and action = 'catalogue.import'`, [pharmacyA])).rows;
+  assert.equal(audit.length, 1);
+});
+
+await test('import is owner/manager/pharmacist only and tenant-scoped', async () => {
+  const rows = JSON.stringify([{ name: 'Sneaky Tab' }]);
+  await rejects(as(cashierA, ({ q }) => q('select public.import_catalogue($1, $2, $3::jsonb)', [pharmacyA, branchA, rows])), /permission|not allowed|role/i);
+  await rejects(as(ownerB, ({ q }) => q('select public.import_catalogue($1, $2, $3::jsonb)', [pharmacyA, branchA, rows])), /permission|not allowed|member/i);
+  await rejects(as(null, ({ q }) => q('select public.import_catalogue($1, $2, $3::jsonb)', [pharmacyA, branchA, rows])), /authenticated|permission/i);
+  const n = (await db.query(`select count(*)::int as n from public.products where name = 'Sneaky Tab'`)).rows[0].n;
+  assert.equal(n, 0);
+});
+
+await test('one bad row aborts the whole import and names the row', async () => {
+  const run = (rows) => as(pharmacistA, ({ q }) => q('select public.import_catalogue($1, $2, $3::jsonb)', [pharmacyA, branchA, JSON.stringify(rows)]));
+  await rejects(run([{ name: 'Good Product One' },
+    { name: 'Expired Batch Product', batch_no: 'OLD1', expiry_date: inDays(-5), quantity: '5', mrp: '10' }]), /Row 2: .*expired/);
+  await rejects(run([{ name: 'Bad GST', gst_rate: '7' }]), /Row 1: a value is not allowed/);
+  await rejects(run([{ name: 'Half stock', batch_no: 'X1' }]), /Row 1: opening stock needs batch_no, expiry_date and quantity/);
+  await rejects(run([{ name: 'Bad date', batch_no: 'X1', expiry_date: '31/12/2027', quantity: '1', mrp: '5' }]), /Row 1: a number or date could not be read/);
+  const n = (await db.query(`select count(*)::int as n from public.products
+    where name in ('Good Product One', 'Expired Batch Product', 'Bad GST', 'Half stock', 'Bad date')`)).rows[0].n;
+  assert.equal(n, 0, 'nothing from a failed import is kept');
+});
+
+await test('empty and oversized imports are rejected', async () => {
+  const run = (json) => as(pharmacistA, ({ q }) => q('select public.import_catalogue($1, $2, $3::jsonb)', [pharmacyA, branchA, json]));
+  await rejects(run('[]'), /no rows/);
+  await rejects(run(JSON.stringify(Array.from({ length: 2001 }, (_, i) => ({ name: `Bulk ${i}` })))), /at most 2000 rows/);
+});
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {
   for (const f of failures) console.error(`\n✗ ${f.name}\n${f.err.stack}`);

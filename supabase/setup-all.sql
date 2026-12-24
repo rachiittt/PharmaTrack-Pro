@@ -2445,3 +2445,267 @@ $$;
 
 revoke execute on function public.ensure_profile() from public, anon;
 grant execute on function public.ensure_profile() to authenticated;
+
+-- ===== FILE: supabase/migrations/20261116000009_staff_invites.sql =====
+-- ============================================================================
+-- PharmaTrack Pro — 009 Staff invites without the service-role key
+--
+-- Owners add staff by email:
+--   • if that email already has an account, it joins the pharmacy at once;
+--   • otherwise a pending invite is stored, and the person joins automatically
+--     (with the chosen role and branch) the moment they sign up with that email.
+-- Everything runs inside the database under the owner's own session, so no
+-- secret key or backend server is required. Safe to run more than once.
+-- ============================================================================
+
+create table if not exists public.pharmacy_invites (
+  id          uuid primary key default gen_random_uuid(),
+  pharmacy_id uuid not null references public.pharmacies (id) on delete cascade,
+  email       text not null check (email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+  full_name   text,
+  role        public.member_role not null check (role <> 'owner'),
+  branch_id   uuid references public.branches (id) on delete set null,
+  invited_by  uuid references public.profiles (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  accepted_at timestamptz
+);
+create unique index if not exists pharmacy_invites_open
+  on public.pharmacy_invites (pharmacy_id, lower(email)) where accepted_at is null;
+create index if not exists pharmacy_invites_email_open on public.pharmacy_invites (lower(email)) where accepted_at is null;
+create index if not exists pharmacy_invites_branch_idx on public.pharmacy_invites (branch_id);
+create index if not exists pharmacy_invites_invited_by_idx on public.pharmacy_invites (invited_by);
+
+alter table public.pharmacy_invites enable row level security;
+revoke all on public.pharmacy_invites from anon;
+revoke insert, update on public.pharmacy_invites from authenticated;
+
+drop policy if exists invites_select on public.pharmacy_invites;
+create policy invites_select on public.pharmacy_invites for select to authenticated
+  using (private.has_role(pharmacy_id, '{owner,manager}'));
+drop policy if exists invites_delete on public.pharmacy_invites;
+create policy invites_delete on public.pharmacy_invites for delete to authenticated
+  using (private.has_role(pharmacy_id, '{owner}'));
+
+-- ---------------------------------------------------------------------------
+-- add_staff_member: owner-only. Returns {status: added | reactivated | invited}.
+-- ---------------------------------------------------------------------------
+create or replace function public.add_staff_member(
+  p_pharmacy_id uuid, p_email text, p_role public.member_role,
+  p_full_name text default null, p_branch_id uuid default null
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_email text := lower(trim(p_email));
+  v_profile public.profiles;
+  v_member public.pharmacy_members;
+begin
+  perform private.require_role(p_pharmacy_id, '{owner}');
+  if p_role is null or p_role = 'owner' then
+    raise exception 'Staff can be added as manager, pharmacist or cashier' using errcode = '22023';
+  end if;
+  if v_email is null or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'Enter a valid email address' using errcode = '22023';
+  end if;
+  if p_branch_id is not null and not exists (
+       select 1 from public.branches where id = p_branch_id and pharmacy_id = p_pharmacy_id and is_active) then
+    raise exception 'Branch not found in this pharmacy' using errcode = 'P0002';
+  end if;
+
+  select * into v_profile from public.profiles where lower(email) = v_email;
+
+  if found then
+    select * into v_member from public.pharmacy_members
+     where pharmacy_id = p_pharmacy_id and user_id = v_profile.id;
+    if found then
+      if v_member.is_active then
+        raise exception '% is already a member of this pharmacy', v_email using errcode = '23505';
+      end if;
+      update public.pharmacy_members set is_active = true, role = p_role, branch_id = p_branch_id
+       where id = v_member.id;
+      return jsonb_build_object('status', 'reactivated', 'email', v_email);
+    end if;
+    insert into public.pharmacy_members (pharmacy_id, user_id, role, branch_id, invited_by)
+    values (p_pharmacy_id, v_profile.id, p_role, p_branch_id, (select auth.uid()));
+    if coalesce(v_profile.full_name, '') = '' and nullif(trim(p_full_name), '') is not null then
+      update public.profiles set full_name = trim(p_full_name) where id = v_profile.id;
+    end if;
+    perform private.audit(p_pharmacy_id, 'member.invite', 'pharmacy_members', v_profile.id::text,
+                          jsonb_build_object('email', v_email, 'role', p_role, 'method', 'existing_account'));
+    return jsonb_build_object('status', 'added', 'email', v_email);
+  end if;
+
+  insert into public.pharmacy_invites (pharmacy_id, email, full_name, role, branch_id, invited_by)
+  values (p_pharmacy_id, v_email, nullif(trim(p_full_name), ''), p_role, p_branch_id, (select auth.uid()))
+  on conflict (pharmacy_id, lower(email)) where accepted_at is null
+  do update set role = excluded.role, branch_id = excluded.branch_id,
+                full_name = coalesce(excluded.full_name, public.pharmacy_invites.full_name),
+                invited_by = excluded.invited_by, created_at = now();
+  perform private.audit(p_pharmacy_id, 'member.invite', 'pharmacy_invites', v_email,
+                        jsonb_build_object('email', v_email, 'role', p_role, 'method', 'pending_signup'));
+  return jsonb_build_object('status', 'invited', 'email', v_email);
+end;
+$$;
+
+revoke execute on function public.add_staff_member(uuid, text, public.member_role, text, uuid) from public, anon;
+grant execute on function public.add_staff_member(uuid, text, public.member_role, text, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- When a profile is created (sign-up), accept every open invite for its email.
+-- ---------------------------------------------------------------------------
+create or replace function private.accept_pending_invites()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.pharmacy_members (pharmacy_id, user_id, role, branch_id, invited_by)
+  select i.pharmacy_id, new.id, i.role, i.branch_id, i.invited_by
+    from public.pharmacy_invites i
+    join public.pharmacies p on p.id = i.pharmacy_id
+   where lower(i.email) = lower(new.email) and i.accepted_at is null
+  on conflict (pharmacy_id, user_id) do nothing;
+
+  update public.pharmacy_invites set accepted_at = now()
+   where lower(email) = lower(new.email) and accepted_at is null;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_accept_invites on public.profiles;
+create trigger profiles_accept_invites after insert on public.profiles
+  for each row execute function private.accept_pending_invites();
+
+-- Accounts that already exist and have an open invite are linked now.
+insert into public.pharmacy_members (pharmacy_id, user_id, role, branch_id, invited_by)
+select i.pharmacy_id, pr.id, i.role, i.branch_id, i.invited_by
+  from public.pharmacy_invites i
+  join public.profiles pr on lower(pr.email) = lower(i.email)
+ where i.accepted_at is null
+on conflict (pharmacy_id, user_id) do nothing;
+update public.pharmacy_invites i set accepted_at = now()
+ where accepted_at is null and exists (select 1 from public.profiles pr where lower(pr.email) = lower(i.email));
+
+-- ===== FILE: supabase/migrations/20261224000010_catalogue_import.sql =====
+-- ============================================================================
+-- PharmaTrack Pro — 010 Catalogue import (CSV onboarding)
+--
+-- import_catalogue(pharmacy, branch, rows) adds many products — and optionally
+-- their opening stock — in ONE transaction:
+--   • products are matched by barcode, then by name (case-insensitive); a
+--     match is reused, never overwritten;
+--   • new products are inserted with the row's details;
+--   • when a row carries batch_no + expiry_date + quantity, the stock goes in
+--     through public.add_opening_stock(), so the stock ledger, audit log,
+--     expiry and price checks are exactly the same as entering it by hand;
+--   • any invalid row aborts the whole import with "Row N: <reason>".
+-- Role: owner, manager or pharmacist of the pharmacy (and the branch).
+-- Safe to run more than once.
+-- ============================================================================
+
+create or replace function public.import_catalogue(
+  p_pharmacy_id uuid, p_branch_id uuid, p_rows jsonb
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_row jsonb;
+  v_i int := 0;
+  v_product_id uuid;
+  v_name text;
+  v_barcode text;
+  v_created int := 0;
+  v_matched int := 0;
+  v_batches int := 0;
+  v_units bigint := 0;
+  v_qty int;
+  v_has_stock boolean;
+begin
+  perform private.require_role(p_pharmacy_id, array['owner', 'manager', 'pharmacist']::public.member_role[]);
+  perform private.require_branch(p_pharmacy_id, p_branch_id);
+
+  if p_rows is null or jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) = 0 then
+    raise exception 'The file has no rows to import' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_rows) > 2000 then
+    raise exception 'Import at most 2000 rows at a time (this file has %)', jsonb_array_length(p_rows)
+      using errcode = '54000';
+  end if;
+
+  for v_row in select value from jsonb_array_elements(p_rows) loop
+    v_i := v_i + 1;
+    begin
+      v_name := nullif(trim(v_row ->> 'name'), '');
+      v_barcode := nullif(trim(v_row ->> 'barcode'), '');
+      if v_name is null then
+        raise exception 'product name is missing' using errcode = '22023';
+      end if;
+
+      v_product_id := null;
+      if v_barcode is not null then
+        select id into v_product_id from public.products
+         where pharmacy_id = p_pharmacy_id and barcode = v_barcode and not is_archived;
+      end if;
+      if v_product_id is null then
+        select id into v_product_id from public.products
+         where pharmacy_id = p_pharmacy_id and lower(name) = lower(v_name) and not is_archived
+         order by created_at limit 1;
+      end if;
+
+      if v_product_id is null then
+        insert into public.products
+          (pharmacy_id, name, generic_name, composition, manufacturer, barcode, category, schedule,
+           hsn_code, gst_rate, unit, pack_size, min_stock_level, rack_location, created_by)
+        values (
+          p_pharmacy_id, v_name,
+          nullif(trim(v_row ->> 'generic_name'), ''),
+          nullif(trim(v_row ->> 'composition'), ''),
+          nullif(trim(v_row ->> 'manufacturer'), ''),
+          v_barcode,
+          coalesce(nullif(trim(v_row ->> 'category'), ''), 'Tablet'),
+          coalesce(upper(nullif(trim(v_row ->> 'schedule'), '')), 'OTC'),
+          nullif(trim(v_row ->> 'hsn_code'), ''),
+          coalesce(nullif(trim(v_row ->> 'gst_rate'), '')::numeric, 12),
+          coalesce(nullif(trim(v_row ->> 'unit'), ''), 'strip'),
+          coalesce(nullif(trim(v_row ->> 'pack_size'), '')::int, 1),
+          coalesce(nullif(trim(v_row ->> 'min_stock_level'), '')::int, 10),
+          nullif(trim(v_row ->> 'rack_location'), ''),
+          auth.uid())
+        returning id into v_product_id;
+        v_created := v_created + 1;
+      else
+        v_matched := v_matched + 1;
+      end if;
+
+      v_has_stock := nullif(trim(v_row ->> 'batch_no'), '') is not null
+                  or nullif(trim(v_row ->> 'quantity'), '') is not null
+                  or nullif(trim(v_row ->> 'expiry_date'), '') is not null;
+      if v_has_stock then
+        if nullif(trim(v_row ->> 'batch_no'), '') is null or nullif(trim(v_row ->> 'expiry_date'), '') is null
+           or nullif(trim(v_row ->> 'quantity'), '') is null then
+          raise exception 'opening stock needs batch_no, expiry_date and quantity together' using errcode = '22023';
+        end if;
+        if nullif(trim(v_row ->> 'mrp'), '') is null then
+          raise exception 'opening stock needs an MRP' using errcode = '22023';
+        end if;
+        v_qty := (v_row ->> 'quantity')::int;
+        perform public.add_opening_stock(
+          v_product_id, p_branch_id, trim(v_row ->> 'batch_no'), (v_row ->> 'expiry_date')::date, v_qty,
+          coalesce(nullif(trim(v_row ->> 'purchase_price'), '')::numeric, 0),
+          coalesce(nullif(trim(v_row ->> 'selling_price'), '')::numeric, (v_row ->> 'mrp')::numeric),
+          (v_row ->> 'mrp')::numeric,
+          nullif(trim(v_row ->> 'mfg_date'), '')::date);
+        v_batches := v_batches + 1;
+        v_units := v_units + v_qty;
+      end if;
+    exception when others then
+      raise exception 'Row %: %', v_i, case
+          when sqlstate = '23514' then 'a value is not allowed (check category, schedule, GST rate, pack size, barcode and prices)'
+          when sqlstate in ('22P02', '22007', '22008') then 'a number or date could not be read (dates are YYYY-MM-DD)'
+          else sqlerrm end
+        using errcode = case when sqlstate in ('22P02', '22007', '22008', '23514') then '22023' else sqlstate end;
+    end;
+  end loop;
+
+  perform private.audit(p_pharmacy_id, 'catalogue.import', 'products', 'csv',
+    jsonb_build_object('rows', v_i, 'created', v_created, 'matched', v_matched, 'batches', v_batches, 'units', v_units));
+
+  return jsonb_build_object('rows', v_i, 'created', v_created, 'matched', v_matched, 'batches', v_batches, 'units', v_units);
+end;
+$$;
+
+revoke execute on function public.import_catalogue(uuid, uuid, jsonb) from public, anon;
+grant execute on function public.import_catalogue(uuid, uuid, jsonb) to authenticated;

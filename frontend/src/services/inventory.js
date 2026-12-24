@@ -107,3 +107,11 @@ export async function listProductOptions(pharmacyId, search = '') {
   if (search) q = q.or(`name.ilike.%${search.replace(/[%,()]/g, ' ')}%,barcode.eq.${search.replace(/[^0-9A-Za-z.-]/g, '')}`);
   return unwrap(await q);
 }
+
+/**
+ * Bulk-add products (and optional opening stock) from parsed CSV rows. One
+ * transaction in the database: any invalid row aborts everything with "Row N: …".
+ */
+export function importCatalogue(pharmacyId, branchId, rows) {
+  return rpc('import_catalogue', { p_pharmacy_id: pharmacyId, p_branch_id: branchId, p_rows: rows });
+}

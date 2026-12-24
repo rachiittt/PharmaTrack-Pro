@@ -52,3 +52,22 @@ test('role permissions mirror the database policies', () => {
   assert.equal(can(null, 'pos.use'), false);
   assert.equal(homeFor('cashier'), '/pos');
 });
+
+test('CSV import: quoted fields, aliases, Indian dates and money are mapped for import_catalogue', async () => {
+  const { parseCsv, mapImportRows, normalizeDate } = await import('../src/lib/csv.js');
+  const csv = '\uFEFFProduct,Generic,Batch,Expiry,Qty,MRP,GST %,Notes\r\n'
+    + '"Dolo 650, strip",Paracetamol,DL01,08/2027,"1,200",₹32.50,12%,ignored\r\n'
+    + '\r\n'
+    + 'Azee 500,"Azithromycin ""500""",AZ9,31/12/2027,10,99,12,\n';
+  const table = parseCsv(csv);
+  assert.equal(table.length, 3, 'blank lines are dropped');
+  const { rows, unknown, missingName } = mapImportRows(table);
+  assert.equal(missingName, false);
+  assert.deepEqual(unknown, ['Notes']);
+  assert.deepEqual(rows[0], { name: 'Dolo 650, strip', generic_name: 'Paracetamol', batch_no: 'DL01', expiry_date: '2027-08-31', quantity: '1200', mrp: '32.50', gst_rate: '12' });
+  assert.equal(rows[1].generic_name, 'Azithromycin "500"');
+  assert.equal(rows[1].expiry_date, '2027-12-31');
+  assert.equal(normalizeDate('02/28'), '2028-02-29', 'month-only expiry is the last day of that month (leap year)');
+  assert.equal(normalizeDate('13/2027'), '13/2027', 'impossible months are left for the database to reject');
+  assert.equal(mapImportRows(parseCsv('Batch,Qty\nX,1')).missingName, true);
+});

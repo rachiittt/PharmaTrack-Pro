@@ -112,10 +112,10 @@ frontend/                   React app (ESM)
   dist/                     build output (gitignored; stale copies named "* 2.js" are junk)
 
 supabase/
-  migrations/               THE schema, in filename order (001 tenancy … 009 staff_invites)
+  migrations/               THE schema, in filename order (001 tenancy … 010 catalogue_import)
   setup-all.sql             concatenation of migrations for first-time paste into SQL editor
   seed/sample-catalogue.sql optional: 30 products + stock for one named pharmacy (is_demo=true)
-  tests/run-db-tests.mjs    44 end-to-end Postgres tests on PGlite, run as `authenticated`
+  tests/run-db-tests.mjs    48 end-to-end Postgres tests on PGlite, run as `authenticated`
   tests/supabase-stub.sql   stand-in auth schema/roles for PGlite
   legacy/                   OLD single-tenant schema. Reference only. NEVER apply.
 ```
@@ -133,6 +133,7 @@ supabase/
 | `…0007_platform_demo.sql` | `platform_overview`, `platform_update_pharmacy`, storage buckets + policies, realtime publication, `seed_demo_pharmacy` (service_role only) |
 | `…0008_profile_repair.sql` | back-fill profiles, `ensure_profile()` |
 | `…0009_staff_invites.sql` | `pharmacy_invites`, `add_staff_member`, auto-accept trigger on profile insert |
+| `…0010_catalogue_import.sql` | `import_catalogue` (CSV products + opening stock, one transaction, reuses `add_opening_stock`) |
 
 ---
 
@@ -153,7 +154,7 @@ npm test                   # DB (PGlite) + backend + frontend suites — the ful
 ```
 
 ```bash
-npm run test:db            # 44 Postgres tests: migrations, RLS, FEFO, idempotency, isolation
+npm run test:db            # 48 Postgres tests: migrations, RLS, FEFO, idempotency, isolation
 ```
 
 ```bash
@@ -161,7 +162,7 @@ npm test --prefix backend  # 20 backend tests, no network (fake Supabase/Anthrop
 ```
 
 ```bash
-npm test --prefix frontend # 5 pure-logic tests (barcode, pricing, roles)
+npm test --prefix frontend # 6 pure-logic tests (barcode, pricing, roles, CSV import)
 ```
 
 ```bash
@@ -317,7 +318,7 @@ The UI is a dense, quiet operations tool for a busy pharmacy counter, not a mark
 - Alerts: thresholds `expiry_warning_days`, `expiry_critical_days`, `slow_moving_days`, `dead_stock_days` from settings; `refresh_alert_notifications` dedupes by `dedupe_key` (per batch, or per product per ISO week) and runs once per browser session per pharmacy from the notification bell (no cron job yet).
 - Staff onboarding: `add_staff_member` RPC (no backend needed; pending invite auto-accepted on sign-up) or `POST /members` with `temporary_password` (needs service-role key).
 - Storage paths start with `<pharmacy_id>/`; `invoice-extract` rejects any other path and downloads with the caller's client.
-- Known gaps (do not claim they exist): inter-branch stock transfers (enum value only), CSV bulk import, prescription image storage, payment-provider billing, scheduled alert job.
+- Known gaps (do not claim they exist): inter-branch stock transfers (enum value only), prescription image storage, payment-provider billing, scheduled alert job.
 
 ---
 
@@ -345,7 +346,7 @@ Then confirm, item by item:
 4. **Ledger integrity:** any stock change writes `stock_movements` + `audit_logs` inside the same RPC; no client path edits quantities, sales, purchases or returns.
 5. **Migrations:** changes are in a new numbered file (no edits to applied ones), `supabase/setup-all.sql` regenerated, `npm run test:db` passes with the new file applied.
 6. **Roles mirrored:** `frontend/src/lib/roles.js` matches SQL; the role test is updated.
-7. **Tests added:** DB test for SQL changes (positive + negative), backend test for routes, logic test for shared maths. `npm test` shows the new tests passing (44 DB / 20 backend / 5 frontend was the baseline on 16 Nov 2026 — your counts should be ≥ those).
+7. **Tests added:** DB test for SQL changes (positive + negative), backend test for routes, logic test for shared maths. `npm test` shows the new tests passing (48 DB / 20 backend / 6 frontend was the baseline on 24 Dec 2026 — your counts should be ≥ those).
 8. **Design:** tokens only, both themes checked, no horizontal scroll at 375 px, `PageHeader` + ui components used, empty/error/loading/forbidden states present, icon buttons labelled.
 9. **Preview verified** for UI changes: open the `frontend` preview, exercise the screen (and the mobile viewport + dark mode where layout/theme changed), check the console for errors, and describe or screenshot what you saw. If you could not run it against a live Supabase project, say so.
 10. **Docs:** README/`docs/SYSTEM_DESIGN.md` updated if commands, env vars, roles, RPC names or workflows changed; this file updated if a rule changed.

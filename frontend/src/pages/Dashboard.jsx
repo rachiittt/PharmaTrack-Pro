@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import {
-  AlertTriangle, ArrowRight, Boxes, ClipboardList, IndianRupee, PackageMinus, PackageX, Plus, ShoppingCart, TrendingUp, Truck, Wallet,
+  AlertTriangle, ArrowRight, Boxes, ClipboardList, FileUp, IndianRupee, PackageMinus, PackageX, Plus, ShoppingCart, TrendingUp, Truck, Wallet,
 } from 'lucide-react';
 import { useSession } from '../context/SessionContext';
 import { useAsync } from '../hooks/useAsync';
@@ -85,10 +85,11 @@ export default function Dashboard() {
             action={(
               <div className="flex flex-wrap justify-center gap-2">
                 <Button icon={Plus} onClick={() => navigate('/inventory?new=1')}>Add your first product</Button>
+                {can('inventory.edit') && <Button variant="secondary" icon={FileUp} onClick={() => navigate('/inventory?import=1')}>Import from CSV</Button>}
                 <Button variant="secondary" onClick={() => navigate('/purchases/new')}>Enter a supplier invoice</Button>
               </div>
             )}>
-            Figures on this page come from your own sales, purchases and stock. Add products to get started.
+            Figures on this page come from your own sales, purchases and stock. Add products one by one, or import your whole catalogue from a CSV file.
           </EmptyState>
         </Panel>
       )}

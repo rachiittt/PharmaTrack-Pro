@@ -100,9 +100,9 @@ export function CommandPalette({ open, onClose, dark, onToggleTheme }) {
   let index = -1;
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-3 pt-[10vh] sm:pt-[14vh]" onKeyDown={onKeyDown}>
-      <div className="absolute inset-0 bg-sidebar/60 backdrop-blur-[3px]" onClick={close} aria-hidden />
+      <div className="absolute inset-0 bg-black/45" onClick={close} aria-hidden />
       <div role="dialog" aria-modal="true" aria-label="Search and jump"
-        className="relative w-full max-w-[620px] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+        className="relative w-full max-w-[620px] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
         <div className="flex items-center gap-3 border-b border-line px-4">
           {waiting ? <Loader2 size={18} className="shrink-0 animate-spin text-ink-3" aria-hidden /> : <Search size={18} className="shrink-0 text-ink-3" aria-hidden />}
           <input

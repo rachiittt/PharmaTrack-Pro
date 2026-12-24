@@ -72,7 +72,7 @@ export default function ProductDetail() {
         )}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-group sm:grid-cols-2 xl:grid-cols-4">
         <Stat label={`Sellable${branch ? ` · ${branch.name}` : ''}`} value={`${number(sellable)} ${p.unit}`} tone={sellable === 0 ? 'danger' : sellable <= p.min_stock_level ? 'warning' : 'success'}
           sub={`minimum ${p.min_stock_level}`} />
         <Stat label="Expired on shelf" value={number(expired)} tone={expired ? 'danger' : undefined} sub={expired ? 'write off from the batch below' : 'none'} />

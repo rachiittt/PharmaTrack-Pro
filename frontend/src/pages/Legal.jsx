@@ -16,7 +16,7 @@ function Contact() {
 function Section({ title, children }) {
   return (
     <section className="mt-8">
-      <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
+      <h2 className="display text-[22px] text-ink">{title}</h2>
       <div className="mt-2 space-y-3 text-[15px] leading-relaxed text-ink-2">{children}</div>
     </section>
   );
@@ -89,7 +89,7 @@ export default function Legal({ kind }) {
       </header>
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6">
         <div className="eyebrow">Last updated {UPDATED}</div>
-        <h1 className="mt-2 text-[34px] font-extrabold leading-tight text-ink">{privacy ? 'Privacy Policy' : 'Terms of Service'}</h1>
+        <h1 className="display mt-2 text-[40px] leading-tight text-ink">{privacy ? 'Privacy Policy' : 'Terms of Service'}</h1>
         <p className="mt-3 text-[15px] text-ink-3">{privacy
             ? 'What data PharmaTrack Pro keeps, how it is protected, and the choices you have.'
             : `The agreement for using PharmaTrack Pro${COMPANY !== 'PharmaTrack Pro' ? `, provided by ${COMPANY}` : ''}.`}</p>

@@ -113,7 +113,7 @@ export default function Inventory() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <div className="flex flex-col gap-3 border-b border-line p-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />

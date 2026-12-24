@@ -34,6 +34,11 @@ Date: 15 Nov 2026 · Branch `feat/pharmatrack-saas`
 - Dashboard: KPI tiles with sparkline, "Needs attention" group, trend summary (average per day, average bill, best day), payment-mix bar. POS: high-contrast total card. Onboarding steps, branded 404.
 - Dev: the preview's `frontend` config runs Vite alone; `backend` is a separate config.
 
+### Commit 4: Chemist-green redesign (December 2026)
+- Replaced the indigo/violet theme, which read as generic and "AI-made": chemist green on warm paper neutrals, a deep forest step for hero moments, no gradients, glows, dot grids or decorative pills.
+- Newsreader serif for public headlines; landing rebuilt as an editorial page (hairline-divided feature list, numbered steps, roles table) with a product mock showing batch picking and a GST bill.
+- KPI rows are single divided strips (`stat-group`); badges only tint problems; corner radii reduced.
+
 ## Problems found → resolution
 | Problem | Resolution |
 |---|---|

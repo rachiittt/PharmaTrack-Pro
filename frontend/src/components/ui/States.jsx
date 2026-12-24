@@ -27,7 +27,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-14'} px-6`}>
       {Icon && (
-        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface-2 text-ink-3 shadow-card">
+        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-surface-2 text-ink-3 shadow-card">
           <Icon size={20} aria-hidden />
         </div>
       )}
@@ -41,7 +41,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
 export function ErrorState({ error, onRetry, title = 'Could not load this', compact = false }) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-14'} px-6`} role="alert">
-      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger">
+      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-danger-soft text-danger">
         <AlertTriangle size={20} aria-hidden />
       </div>
       <p className="text-sm font-semibold text-ink">{title}</p>

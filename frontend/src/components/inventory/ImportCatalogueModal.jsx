@@ -99,7 +99,7 @@ export function ImportCatalogueModal({ open, onClose, onImported }) {
         {!branch && <InlineAlert tone="warning" title="Choose a branch first">Opening stock is added to a branch. Pick one in the top bar, then import.</InlineAlert>}
 
         <label
-          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-surface-2/50 px-6 py-8 text-center transition-colors hover:border-primary hover:bg-primary-soft/30 focus-within:border-primary"
+          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong bg-surface-2/50 px-6 py-8 text-center transition-colors hover:border-primary hover:bg-primary-soft/30 focus-within:border-primary"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); choose(e.dataTransfer.files?.[0]); }}
         >

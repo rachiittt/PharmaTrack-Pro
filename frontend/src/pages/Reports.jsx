@@ -69,7 +69,7 @@ export default function Reports() {
 
       {report.error ? <ErrorState error={report.error} onRetry={report.reload} /> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="stat-group sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Net sales" value={moneyCompact(totals.net)} sub={`${number(totals.bills)} bills`} tone="primary" />
             <Stat label="GST collected" value={money(totals.tax)} sub="CGST + SGST" />
             <Stat label="Discounts given" value={money(totals.discount)} />

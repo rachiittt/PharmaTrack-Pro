@@ -56,9 +56,9 @@ export default function Dashboard() {
   if (!d) {
     return (
       <>{header}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[118px] rounded-2xl" />)}</div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[104px] rounded-2xl" />)}</div>
-        <Skeleton className="mt-4 h-[340px] rounded-2xl" />
+        <Skeleton className="h-[106px] rounded-xl" />
+        <Skeleton className="mt-6 h-[106px] rounded-xl" />
+        <Skeleton className="mt-4 h-[340px] rounded-xl" />
       </>
     );
   }
@@ -94,7 +94,7 @@ export default function Dashboard() {
         </Panel>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-group sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Today's sales" value={moneyCompact(d.today.revenue)} sub={`${number(d.today.bills)} bills today`} tone="primary" icon={Wallet} spark={peak > 0 ? spark : null} />
         <Stat label={`Sales · last ${days} days`} value={moneyCompact(d.period.revenue)} trend={trend} icon={TrendingUp}
           sub={trend == null ? `${number(d.period.bills)} bills` : `vs previous ${days} days`} />
@@ -109,7 +109,7 @@ export default function Dashboard() {
             <h2 className="text-sm font-semibold text-ink">Needs attention</h2>
             {attention === 0 && <span className="text-xs text-ink-3">Nothing expired, expiring or out of stock.</span>}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="stat-group sm:grid-cols-2 xl:grid-cols-4">
             <Stat to="/alerts?tab=expired" label="Expired on shelf" value={number(s.expired_batches)} sub={`${money(s.expired_value)} at cost`} tone={s.expired_batches ? 'danger' : undefined} icon={PackageX} />
             <Stat to="/alerts?tab=expiring" label={`Expiring ≤ ${pharmacy.settings.expiry_warning_days} days`} value={number(s.expiring_batches)} sub={`${money(s.expiring_value)} at cost`} tone={s.expiring_batches ? 'warning' : undefined} icon={AlertTriangle} />
             <Stat to="/alerts?tab=low" label="Low / out of stock" value={`${number(s.low_stock)} / ${number(s.out_of_stock)}`} sub="below minimum level" tone={s.out_of_stock ? 'danger' : s.low_stock ? 'warning' : undefined} icon={PackageMinus} />

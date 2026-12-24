@@ -31,7 +31,7 @@ Each pharmacy is a separate tenant. Postgres Row Level Security and transactiona
 
 ## Design
 
-A dense, keyboard-first operations UI in a **midnight-indigo** theme with full light and dark modes. All colours are CSS tokens in `frontend/src/index.css`; status colours (danger, warning, caution, success, info) are reserved for meaning. Chart series use a fixed, colour-blind-validated categorical order. Every screen works at 375 px wide without horizontal scrolling.
+A dense, keyboard-first operations UI in **chemist green on warm paper** — the colour of the pharmacy cross — with a serif for public headlines and full light and dark modes. No gradients or decorative badges: colour is used for the one primary action and for status. All colours are CSS tokens in `frontend/src/index.css`; status colours (danger, warning, caution, success, info) are reserved for meaning. Chart series use a fixed, colour-blind-validated categorical order. Every screen works at 375 px wide without horizontal scrolling.
 
 ## Technology
 

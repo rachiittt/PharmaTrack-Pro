@@ -36,7 +36,7 @@ export default function Platform() {
   return (
     <>
       <PageHeader title="Platform administration" description="All pharmacies on PharmaTrack. Demo tenants are excluded from totals." />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-group sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Pharmacies" value={number(data.pharmacies.total)} sub={`${data.pharmacies.new_30d} new in 30 days`} tone="primary" />
         <Stat label="Active / trial" value={`${data.pharmacies.active} / ${data.pharmacies.trial}`} sub={`${data.pharmacies.suspended} suspended`} />
         <Stat label="Platform GMV · 30 days" value={moneyCompact(data.sales_30d.gmv)} sub={`${number(data.sales_30d.bills)} bills`} />

@@ -21,53 +21,51 @@ const initials = (s = '?') => s.trim().split(/\s+/).slice(0, 2).map((w) => w[0])
 function Sidebar({ onNavigate }) {
   const { can, isPlatformAdmin, pharmacy, memberships, selectPharmacy, profile, role, signOut } = useSession();
   const navigate = useNavigate();
-  const link = ({ isActive }) => `group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors
+  const link = ({ isActive }) => `group relative flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13.5px] transition-colors
     ${isActive
-      ? 'bg-white/[0.07] font-medium text-sidebar-ink-strong before:absolute before:-left-3 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-primary'
-      : 'hover:bg-white/[0.04] hover:text-sidebar-ink-strong'}`;
-  const icon = ({ isActive }) => (isActive ? 'text-primary' : 'text-sidebar-ink/80 group-hover:text-sidebar-ink-strong');
+      ? 'bg-sidebar-2 font-medium text-sidebar-ink-strong before:absolute before:-left-3 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r-full before:bg-primary'
+      : 'text-sidebar-ink hover:bg-sidebar-2/70 hover:text-sidebar-ink-strong'}`;
+  const icon = ({ isActive }) => (isActive ? 'text-primary' : 'text-ink-3 group-hover:text-sidebar-ink-strong');
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-sidebar text-sidebar-ink">
-      {/* Soft brand light at the top of the rail. */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-64 -translate-x-1/2 rounded-full bg-primary/25 blur-3xl" aria-hidden />
-      <div className="relative px-4 pb-4 pt-5">
+    <div className="flex h-full flex-col border-r border-line bg-sidebar text-sidebar-ink">
+      <div className="px-4 pb-4 pt-5">
         <Link to="/" onClick={onNavigate} className="inline-flex rounded-lg" aria-label="PharmaTrack Pro home">
-          <Logo tone="light" size={32} subtitle="Pharmacy operations" />
+          <Logo size={30} />
         </Link>
       </div>
 
       {pharmacy && (
-        <div className="relative px-3 pb-1">
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] p-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-2 text-[11px] font-bold text-sidebar-ink-strong ring-1 ring-white/10" aria-hidden>
+        <div className="px-3 pb-1">
+          <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface p-2 shadow-card">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-[11px] font-bold text-primary-ink" aria-hidden>
               {initials(pharmacy.name)}
             </span>
             {memberships.length > 1 ? (
               <label className="min-w-0 flex-1">
                 <span className="sr-only">Pharmacy</span>
                 <select value={pharmacy.id} onChange={(e) => { selectPharmacy(e.target.value); navigate('/'); }}
-                  className="select-chevron w-full truncate rounded-md bg-transparent py-1 pr-7 text-[13px] font-semibold text-sidebar-ink-strong focus:outline-none [&>option]:bg-sidebar">
+                  className="select-chevron w-full truncate rounded-md bg-transparent py-1 pr-7 text-[13px] font-semibold text-ink focus:outline-none">
                   {memberships.map((m) => <option key={m.pharmacy.id} value={m.pharmacy.id}>{m.pharmacy.name}</option>)}
                 </select>
               </label>
             ) : (
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-semibold text-sidebar-ink-strong" title={pharmacy.name}>{pharmacy.name}</div>
-                <div className="truncate text-[11px] text-sidebar-ink/70">{[pharmacy.city, pharmacy.state].filter(Boolean).join(', ') || 'Your pharmacy'}</div>
+                <div className="truncate text-[13px] font-semibold text-ink" title={pharmacy.name}>{pharmacy.name}</div>
+                <div className="truncate text-[11px] text-ink-3">{[pharmacy.city, pharmacy.state].filter(Boolean).join(', ') || 'Your pharmacy'}</div>
               </div>
             )}
           </div>
         </div>
       )}
 
-      <nav className="relative flex-1 overflow-y-auto scroll-thin px-3 pb-3" aria-label="Main">
+      <nav className="flex-1 overflow-y-auto scroll-thin px-3 pb-3" aria-label="Main">
         {pharmacy && NAV.map((group) => {
           const items = group.items.filter((i) => !i.perm || can(i.perm));
           if (!items.length) return null;
           return (
-            <div key={group.label} className="mt-4">
-              <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-ink/45">{group.label}</div>
-              <div className="space-y-0.5">
+            <div key={group.label} className="mt-5">
+              <div className="px-2.5 pb-1.5 text-[11px] font-medium text-ink-3">{group.label}</div>
+              <div className="space-y-px">
                 {items.map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.end} onClick={onNavigate} className={link}>
                     {(state) => (<><item.icon size={16} className={icon(state)} aria-hidden />{item.label}</>)}
@@ -78,8 +76,8 @@ function Sidebar({ onNavigate }) {
           );
         })}
         {isPlatformAdmin && (
-          <div className="mt-4">
-            <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-ink/45">Platform</div>
+          <div className="mt-5">
+            <div className="px-2.5 pb-1.5 text-[11px] font-medium text-ink-3">Platform</div>
             <NavLink to="/platform" onClick={onNavigate} className={link}>
               {(state) => (<><ShieldCheck size={16} className={icon(state)} aria-hidden /> Platform admin</>)}
             </NavLink>
@@ -87,16 +85,16 @@ function Sidebar({ onNavigate }) {
         )}
       </nav>
 
-      <div className="relative border-t border-white/[0.07] p-3">
-        <div className="flex items-center gap-2.5 rounded-xl p-1.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[image:var(--brand-gradient)] text-[11px] font-bold text-white" aria-hidden>
+      <div className="border-t border-line p-3">
+        <div className="flex items-center gap-2.5 rounded-lg p-1.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-[11px] font-semibold text-on-forest" aria-hidden>
             {initials(profile?.full_name || profile?.email)}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[13px] font-medium text-sidebar-ink-strong">{profile?.full_name || profile?.email}</div>
-            <div className="text-[11px] text-sidebar-ink/70">{ROLE_LABELS[role] ?? (isPlatformAdmin ? 'Platform admin' : '')}</div>
+            <div className="truncate text-[13px] font-medium text-ink">{profile?.full_name || profile?.email}</div>
+            <div className="text-[11px] text-ink-3">{ROLE_LABELS[role] ?? (isPlatformAdmin ? 'Platform admin' : '')}</div>
           </div>
-          <button type="button" onClick={signOut} className="rounded-lg p-1.5 transition-colors hover:bg-white/[0.06] hover:text-sidebar-ink-strong" aria-label="Sign out" title="Sign out">
+          <button type="button" onClick={signOut} className="rounded-md p-1.5 text-ink-3 transition-colors hover:bg-sidebar-2 hover:text-ink" aria-label="Sign out" title="Sign out">
             <LogOut size={16} aria-hidden />
           </button>
         </div>
@@ -158,7 +156,7 @@ function NotificationBell() {
         {count > 0 && <span className="absolute right-1 top-1 min-w-[16px] rounded-full bg-danger px-1 text-center text-[10px] font-semibold leading-4 text-on-danger num">{count > 99 ? '99+' : count}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-11 z-40 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+        <div className="absolute right-0 top-11 z-40 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <span className="text-sm font-semibold">Notifications</span>
             {count > 0 && <button type="button" onClick={readAll} className="text-xs font-medium text-primary hover:underline">Mark all read</button>}
@@ -189,7 +187,7 @@ function NotificationBell() {
 function Topbar({ onMenu, onSearch, dark, toggleTheme }) {
   const { pharmacy, branches, branch, membership, selectBranch } = useSession();
   return (
-    <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface/80 px-3 backdrop-blur-xl backdrop-saturate-150 sm:px-5">
+    <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bg/90 px-3 backdrop-blur sm:px-5">
       <button type="button" onClick={onMenu} className="rounded-xl p-2 text-ink-2 hover:bg-surface-2 lg:hidden" aria-label="Open menu">
         <Menu size={18} aria-hidden />
       </button>
@@ -209,10 +207,9 @@ function Topbar({ onMenu, onSearch, dark, toggleTheme }) {
         </div>
       )}
       {pharmacy?.is_demo && <Badge tone="info" className="ml-1 hidden sm:inline-flex">Demo data</Badge>}
-      {pharmacy?.status === 'trial' && <Badge tone="neutral" className="ml-1 hidden md:inline-flex">Trial</Badge>}
 
       <button type="button" onClick={onSearch}
-        className="ml-auto hidden h-9 w-[min(340px,36vw)] items-center gap-2.5 rounded-xl border border-line bg-surface-2/70 px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:bg-surface md:flex"
+        className="ml-auto hidden h-9 w-[min(340px,36vw)] items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-left text-[13px] text-ink-3 transition-colors hover:border-line-strong hover:bg-surface md:flex"
         aria-label="Search products, screens and actions" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
         <Search size={15} aria-hidden />
         <span className="flex-1 truncate">Search or jump to…</span>
@@ -264,10 +261,10 @@ export function AppShell() {
       <aside className="no-print sticky top-0 hidden h-screen w-[248px] shrink-0 lg:block"><Sidebar /></aside>
       {menu && (
         <div className="no-print fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-sidebar/60 backdrop-blur-[2px]" onClick={() => setMenu(false)} aria-hidden />
+          <div className="absolute inset-0 bg-black/45" onClick={() => setMenu(false)} aria-hidden />
           <div className="relative h-full w-[272px] max-w-[85vw] shadow-pop">
             <Sidebar onNavigate={() => setMenu(false)} />
-            <button type="button" onClick={() => setMenu(false)} className="absolute right-2 top-4 rounded-lg p-1.5 text-sidebar-ink hover:bg-white/5" aria-label="Close menu">
+            <button type="button" onClick={() => setMenu(false)} className="absolute right-2 top-4 rounded-md p-1.5 text-ink-3 hover:bg-sidebar-2 hover:text-ink" aria-label="Close menu">
               <X size={18} aria-hidden />
             </button>
           </div>

@@ -21,42 +21,38 @@ function authMessage(err) {
 function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="flex min-h-screen bg-bg">
-      <div className="relative flex flex-1 flex-col px-4 py-6 sm:px-8">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-dotgrid [mask-image:linear-gradient(to_bottom,black,transparent)] lg:hidden" aria-hidden />
-        <div className="relative flex items-center justify-between">
-          <Link to="/" className="rounded-lg" aria-label="PharmaTrack Pro home"><Logo size={32} /></Link>
+      <div className="flex flex-1 flex-col px-4 py-6 sm:px-8">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="rounded-lg" aria-label="PharmaTrack Pro home"><Logo size={28} /></Link>
           <Link to="/" className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 hover:text-ink"><ArrowLeft size={13} aria-hidden /> Home</Link>
         </div>
-        <div className="relative flex flex-1 items-center justify-center py-10">
+        <div className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-[400px]">
-            <h1 className="text-[28px] font-bold leading-tight text-ink">{title}</h1>
+            <h1 className="display text-[34px] leading-tight text-ink">{title}</h1>
             {subtitle && <p className="mt-2 text-sm leading-relaxed text-ink-3">{subtitle}</p>}
             <div className="mt-8">{children}</div>
             {footer && <div className="mt-6 text-sm text-ink-3">{footer}</div>}
           </div>
         </div>
-        <div className="relative flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-ink-3 lg:justify-start">
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-ink-3 lg:justify-start">
           <span>© {new Date().getFullYear()} PharmaTrack Pro</span>
           <Link to="/terms" className="hover:text-ink">Terms</Link>
           <Link to="/privacy" className="hover:text-ink">Privacy</Link>
         </div>
       </div>
-      <aside className="relative hidden w-[48%] max-w-[700px] flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-ink lg:flex xl:p-14">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[image:var(--brand-gradient)] opacity-45 blur-[110px]" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 h-[360px] w-[360px] rounded-full bg-primary opacity-25 blur-[110px]" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-30" aria-hidden />
-        <div className="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-ink">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> For independent pharmacies & chains
-        </div>
-        <div className="relative">
-          <p className="max-w-md font-display text-[34px] font-bold leading-[1.12] tracking-[-0.03em] text-sidebar-ink-strong">
-            Every strip, every batch, every expiry — accounted for.
+      <aside className="hidden w-[46%] max-w-[660px] flex-col justify-between bg-forest p-10 text-on-forest lg:flex xl:p-14">
+        <p className="flex items-center gap-3 text-sm text-on-forest-2">
+          <span className="h-px w-8 bg-on-forest-2" aria-hidden /> For independent pharmacies & chains
+        </p>
+        <div>
+          <p className="display max-w-md text-[40px] leading-[1.08]">
+            Every strip, every batch, <em className="text-on-forest-2">every expiry</em> — accounted for.
           </p>
-          <div className="dark mt-10 max-w-[440px]"><FefoIllustration /></div>
+          <div className="mt-10 max-w-[420px]"><FefoIllustration caption={false} /></div>
         </div>
-        <dl className="relative grid max-w-md grid-cols-3 gap-6 text-sm">
-          {[['FEFO', 'billing from the earliest-expiring batch'], ['GST', 'tax invoices with CGST/SGST split'], ['Rx', 'prescriber recorded for Schedule H, H1 and X']].map(([k, v]) => (
-            <div key={k}><dt className="code text-base font-semibold text-sidebar-ink-strong">{k}</dt><dd className="mt-1 text-xs leading-snug text-sidebar-ink/80">{v}</dd></div>
+        <dl className="grid max-w-md grid-cols-3 divide-x divide-on-forest/15 border-t border-on-forest/15 pt-5 text-sm">
+          {[['FEFO', 'earliest expiry billed first'], ['GST', 'CGST/SGST tax invoices'], ['Rx', 'prescriber for Schedule H, H1, X']].map(([k, v]) => (
+            <div key={k} className="px-4 first:pl-0"><dt className="font-semibold">{k}</dt><dd className="mt-1 text-xs leading-snug text-on-forest-2">{v}</dd></div>
           ))}
         </dl>
       </aside>
@@ -91,7 +87,7 @@ export function LoginPage() {
     return (
       <AuthLayout title="Check your email" subtitle={`If an account exists for ${email}, we've sent a link to reset the password.`}
         footer={<button type="button" className="font-medium text-primary hover:underline" onClick={() => setMode('login')}>Back to sign in</button>}>
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
       </AuthLayout>
     );
   }
@@ -145,7 +141,7 @@ export function SignupPage() {
     return (
       <AuthLayout title="Confirm your email" subtitle={`We sent a confirmation link to ${form.email}. Open it to finish creating your account.`}
         footer={<Link to="/login" className="font-medium text-primary hover:underline">Back to sign in</Link>}>
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary-soft text-primary"><MailCheck size={26} aria-hidden /></span>
       </AuthLayout>
     );
   }

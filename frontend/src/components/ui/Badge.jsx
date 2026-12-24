@@ -8,10 +8,14 @@ const TONES = {
   info: 'bg-info-soft text-info',
 };
 
+/* Problems get a tinted chip; good/neutral states are a quiet dot + text. */
+const QUIET = { neutral: 'text-ink-3', primary: 'text-primary-ink', success: 'text-success', info: 'text-info' };
+
 export function Badge({ tone = 'neutral', dot = false, className = '', children }) {
+  const quiet = dot && QUIET[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]} ${className}`}>
-      {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium ${quiet ? QUIET[tone] : `rounded-md px-1.5 py-0.5 ${TONES[tone]}`} ${className}`}>
+      {dot && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden />}
       {children}
     </span>
   );
@@ -42,7 +46,7 @@ const STOCK = {
 };
 export function StockBadge({ status }) {
   const [tone, label] = STOCK[status] ?? ['neutral', status];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={tone} dot>{label}</Badge>;
 }
 
 export function ScheduleBadge({ schedule }) {

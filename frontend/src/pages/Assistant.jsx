@@ -103,7 +103,7 @@ export default function Assistant() {
             )}
             {thread.map((m, i) => (
               m.role === 'user'
-                ? <div key={i} className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary-soft px-4 py-2.5 text-sm text-primary-ink">{m.text}</div>
+                ? <div key={i} className="ml-auto max-w-[85%] rounded-xl rounded-br-md bg-primary-soft px-4 py-2.5 text-sm text-primary-ink">{m.text}</div>
                 : m.role === 'error'
                   ? <InlineAlert key={i} tone="danger">{m.text}</InlineAlert>
                   : (

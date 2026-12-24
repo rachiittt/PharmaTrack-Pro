@@ -12,7 +12,7 @@ const SIZES = {
   xs: 'h-7 px-2 text-xs gap-1 rounded-md',
   sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-md',
   md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
-  lg: 'h-11 px-5 text-[15px] gap-2 rounded-xl',
+  lg: 'h-11 px-5 text-[15px] gap-2 rounded-lg',
 };
 
 export function Button({

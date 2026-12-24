@@ -1,7 +1,7 @@
 # Fly.io config for the PharmaTrack Pro API. Deploy from this folder: fly deploy
 # Secrets (never in this file): fly secrets set SUPABASE_URL=… SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… FRONTEND_URL=…
 app = "pharmatrack-pro-api"
-primary_region = "bom"
+primary_region = "sin"
 
 [env]
   NODE_ENV = "production"

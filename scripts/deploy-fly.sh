@@ -6,13 +6,13 @@
 #
 # Reads server secrets from backend/.env and PUBLIC build values from
 # frontend/.env.local. Secrets go to Fly's secret store; nothing is printed.
-# Override app names with API_APP=… WEB_APP=…, region with REGION=… (default bom, Mumbai).
+# Override app names with API_APP=… WEB_APP=…, region with REGION=… (default sin, Singapore — nearest Fly region to India).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 API_APP="${API_APP:-pharmatrack-pro-api}"
 WEB_APP="${WEB_APP:-pharmatrack-pro-web}"
-REGION="${REGION:-bom}"
+REGION="${REGION:-sin}"
 API_URL="https://${API_APP}.fly.dev"
 WEB_URL="https://${WEB_APP}.fly.dev"
 TARGET="${1:-all}"
@@ -23,7 +23,7 @@ flyctl auth whoami >/dev/null || { echo "Run: flyctl auth login"; exit 1; }
 [[ -f frontend/.env.local ]] || { echo "frontend/.env.local is missing (copy frontend/.env.example)"; exit 1; }
 
 # Read one KEY from an env file without sourcing it (values may contain shell characters).
-envval() { grep -E "^$2=" "$1" | tail -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
+envval() { { grep -E "^$2=" "$1" || true; } | tail -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
 placeholder() { [[ -z "$1" || "$1" =~ (dummy|your-|placeholder|changeme) ]]; }
 
 ensure_app() {

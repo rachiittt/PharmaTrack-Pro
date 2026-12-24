@@ -176,7 +176,7 @@ The database tests apply every migration to an in-process Postgres (PGlite) with
 
 ## Deployment
 
-### One command on Fly.io (Mumbai region)
+### One command on Fly.io (Singapore region, nearest to India)
 
 Both apps ship with a `Dockerfile` and `fly.toml`: the API (`backend/`, Node 22) and the web app (`frontend/`, the Vite build served by nginx with SPA fallback, long-cached hashed assets and security headers).
 

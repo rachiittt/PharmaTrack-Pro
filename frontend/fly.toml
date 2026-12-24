@@ -3,7 +3,7 @@
 #   fly deploy --build-arg VITE_SUPABASE_URL=… --build-arg VITE_SUPABASE_ANON_KEY=… \
 #              --build-arg VITE_API_URL=https://pharmatrack-pro-api.fly.dev/api
 app = "pharmatrack-pro-web"
-primary_region = "bom"
+primary_region = "sin"
 
 [http_service]
   internal_port = 8080

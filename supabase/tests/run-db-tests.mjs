@@ -478,6 +478,57 @@ await test('removing the demo tenant cascades cleanly and leaves real data intac
   assert.equal(d.stock.products, 2);
 });
 
+console.log('\nAccount repair');
+await test('an account without a profile is repaired by ensure_profile()', async () => {
+  // Simulates signing up before the migrations (and the profile trigger) existed.
+  const orphan = await createUser('early.signup@a.test', 'Early Bird');
+  await db.query('delete from public.profiles where id = $1', [orphan]);
+  const before = await as(orphan, ({ q }) => q('select id from public.profiles where id = $1', [orphan]));
+  assert.equal(before.length, 0);
+  const p = await as(orphan, async ({ one }) => one('select * from public.ensure_profile()'));
+  assert.equal(p.id, orphan);
+  assert.equal(p.full_name, 'Early Bird');
+  assert.equal(p.email, 'early.signup@a.test');
+  // Idempotent, and anonymous callers are refused.
+  const again = await as(orphan, async ({ one }) => one('select * from public.ensure_profile()'));
+  assert.equal(again.id, orphan);
+  await rejects(as(null, ({ q }) => q('select public.ensure_profile()')), /permission denied|Not authenticated/);
+});
+
+console.log('\nStaff invites (no service-role key)');
+await test('owner adds an existing account directly; non-owners cannot add staff', async () => {
+  const existing = await createUser('existing.cashier@a.test', 'Existing Cashier');
+  const r = await as(ownerA, async ({ one }) => (await one(
+    `select public.add_staff_member($1, 'Existing.Cashier@A.test', 'cashier', null, $2) as r`, [pharmacyA, branchA])).r);
+  assert.equal(r.status, 'added');
+  const m = (await db.query('select role, branch_id from public.pharmacy_members where pharmacy_id = $1 and user_id = $2', [pharmacyA, existing])).rows[0];
+  assert.deepEqual([m.role, m.branch_id], ['cashier', branchA]);
+  await rejects(as(ownerA, ({ q }) => q(`select public.add_staff_member($1, 'existing.cashier@a.test', 'cashier')`, [pharmacyA])), /already a member/);
+  await rejects(as(pharmacistA, ({ q }) => q(`select public.add_staff_member($1, 'x@a.test', 'cashier')`, [pharmacyA])), /permission/);
+  await rejects(as(ownerB, ({ q }) => q(`select public.add_staff_member($1, 'x@a.test', 'cashier')`, [pharmacyA])), /permission/);
+  await rejects(as(ownerA, ({ q }) => q(`select public.add_staff_member($1, 'x@a.test', 'owner')`, [pharmacyA])), /manager, pharmacist or cashier/);
+  await rejects(as(ownerA, ({ q }) => q(`select public.add_staff_member($1, 'not-an-email', 'cashier')`, [pharmacyA])), /valid email/);
+});
+
+await test('invite for a new email joins the pharmacy automatically on sign-up', async () => {
+  const r = await as(ownerA, async ({ one }) => (await one(
+    `select public.add_staff_member($1, 'rajesh.new@a.test', 'cashier', 'Rajesh', $2) as r`, [pharmacyA, branchA])).r);
+  assert.equal(r.status, 'invited');
+  // Re-inviting updates the open invite instead of duplicating it.
+  await as(ownerA, ({ q }) => q(`select public.add_staff_member($1, 'rajesh.new@a.test', 'pharmacist')`, [pharmacyA]));
+  const open = await as(ownerA, ({ q }) => q('select role from public.pharmacy_invites where pharmacy_id = $1 and accepted_at is null', [pharmacyA]));
+  assert.deepEqual(open.map((o) => o.role), ['pharmacist']);
+  // Other pharmacies cannot see the invite.
+  const leaked = await as(ownerB, ({ q }) => q('select id from public.pharmacy_invites'));
+  assert.equal(leaked.length, 0);
+  // Sign-up (auth.users insert → profile → invite accepted)
+  const rajesh = await createUser('Rajesh.New@a.test', 'Rajesh Kumar');
+  const m = (await db.query('select role from public.pharmacy_members where pharmacy_id = $1 and user_id = $2', [pharmacyA, rajesh])).rows[0];
+  assert.equal(m.role, 'pharmacist');
+  const sales = await as(rajesh, ({ q }) => q('select id from public.products where pharmacy_id = $1', [pharmacyA]));
+  assert.equal(sales.length, 2, 'the new member can now read the pharmacy catalogue');
+});
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) {
   for (const f of failures) console.error(`\n✗ ${f.name}\n${f.err.stack}`);

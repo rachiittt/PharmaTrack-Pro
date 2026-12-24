@@ -41,6 +41,7 @@ function aiRouter({ supabase, config, anthropic }) {
   }
 
   async function logUsage(req, feature, status, usage) {
+    if (!supabase.admin) return;
     await supabase.admin.from('ai_requests').insert({
       pharmacy_id: req.membership.pharmacyId, user_id: req.user.id, feature, status,
       input_tokens: usage?.input_tokens ?? null, output_tokens: usage?.output_tokens ?? null,

@@ -1,5 +1,6 @@
 import { AlertTriangle, Loader2, Lock, RefreshCw } from 'lucide-react';
 import { Button } from './Button';
+import { BrandMark } from './Logo';
 
 export function Spinner({ size = 18, className = '' }) {
   return <Loader2 size={size} className={`animate-spin text-ink-3 ${className}`} aria-label="Loading" />;
@@ -11,8 +12,12 @@ export function Skeleton({ className = '' }) {
 
 export function PageLoader({ label = 'Loading…' }) {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-ink-3" role="status">
-      <Spinner /> {label}
+    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-sm text-ink-3" role="status">
+      <span className="relative flex h-10 w-10 items-center justify-center">
+        <span className="absolute inset-0 animate-ping rounded-xl bg-primary/20" aria-hidden />
+        <BrandMark size={36} />
+      </span>
+      {label}
     </div>
   );
 }
@@ -22,7 +27,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-14'} px-6`}>
       {Icon && (
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink-3">
+        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-surface-2 text-ink-3 shadow-card">
           <Icon size={20} aria-hidden />
         </div>
       )}
@@ -36,7 +41,7 @@ export function EmptyState({ icon: Icon, title, children, action, compact = fals
 export function ErrorState({ error, onRetry, title = 'Could not load this', compact = false }) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-14'} px-6`} role="alert">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger">
+      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger">
         <AlertTriangle size={20} aria-hidden />
       </div>
       <p className="text-sm font-semibold text-ink">{title}</p>

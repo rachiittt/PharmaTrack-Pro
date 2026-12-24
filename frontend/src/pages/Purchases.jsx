@@ -33,7 +33,7 @@ export default function Purchases() {
     <>
       <PageHeader title="Purchases" description="Supplier invoices received into stock"
         actions={can('purchases.create') && <Button icon={Plus} onClick={() => navigate('/purchases/new')}>Receive stock</Button>} />
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <div className="flex flex-col gap-3 border-b border-line p-3 sm:flex-row sm:items-center">
           <Segmented value={status} onChange={(v) => { setStatus(v); setPage(1); }}
             options={[{ value: '', label: 'All' }, { value: 'unpaid', label: 'Unpaid' }, { value: 'partial', label: 'Part paid' }, { value: 'paid', label: 'Paid' }]} />

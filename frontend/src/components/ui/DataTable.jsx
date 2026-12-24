@@ -18,7 +18,7 @@ export function DataTable({ columns, rows, rowKey = 'id', onRowClick, loading, e
               <th
                 key={c.key}
                 scope="col"
-                className={`sticky top-0 bg-surface px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-3 whitespace-nowrap
+                className={`sticky top-0 bg-surface-2/70 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3 whitespace-nowrap backdrop-blur
                   ${c.align === 'right' ? 'text-right' : ''} ${c.hideBelow ? hide[c.hideBelow] : ''} ${c.headerClassName || ''}`}
               >
                 {c.header}
@@ -40,7 +40,7 @@ export function DataTable({ columns, rows, rowKey = 'id', onRowClick, loading, e
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               onKeyDown={onRowClick ? (e) => { if (e.key === 'Enter') onRowClick(row); } : undefined}
               tabIndex={onRowClick ? 0 : undefined}
-              className={`border-b border-line/70 last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-surface-2 focus:bg-surface-2 focus:outline-none' : ''} ${rowClassName?.(row) || ''}`}
+              className={`border-b border-line/70 last:border-0 ${onRowClick ? 'cursor-pointer transition-colors hover:bg-primary-soft/40 focus:bg-primary-soft/50 focus:outline-none' : 'hover:bg-surface-2/50'} ${rowClassName?.(row) || ''}`}
             >
               {columns.map((c) => (
                 <td key={c.key} className={`px-3 py-2.5 align-middle ${c.align === 'right' ? 'text-right num' : ''} ${c.hideBelow ? hide[c.hideBelow] : ''} ${c.className || ''}`}>

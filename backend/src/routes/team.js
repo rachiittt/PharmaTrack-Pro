@@ -30,6 +30,10 @@ function teamRouter({ supabase, config }) {
 
   router.post('/', requireMember('owner'), validate(inviteSchema), async (req, res, next) => {
     try {
+      if (!supabase.admin) {
+        throw new HttpError(503, 'SERVICE_ROLE_MISSING',
+          'Adding staff needs the Supabase service-role key on the server. Add SUPABASE_SERVICE_ROLE_KEY to backend/.env and restart the backend.');
+      }
       const { pharmacyId } = req.membership;
       const { email, full_name, role, branch_id, temporary_password } = req.validatedBody;
       const admin = supabase.admin;

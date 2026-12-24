@@ -222,10 +222,10 @@ export default function Pos() {
               Scan a barcode or search above. <span className="hidden sm:inline">Press <Kbd>/</Kbd> to search, <Kbd>F9</Kbd> to complete.</span>
             </EmptyState>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+            <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
               <table className="w-full text-sm">
-                <thead className="border-b border-line text-[11px] uppercase tracking-wide text-ink-3">
-                  <tr><th className="px-3 py-2 text-left">Item</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-center">Qty</th><th className="hidden px-3 py-2 text-right sm:table-cell">Disc %</th><th className="px-3 py-2 text-right">Amount</th><th className="w-10" /></tr>
+                <thead className="border-b border-line bg-surface-2/70 text-[11px] uppercase tracking-[0.06em] text-ink-3">
+                  <tr><th className="px-3 py-2.5 text-left">Item</th><th className="px-3 py-2.5 text-right">Rate</th><th className="px-3 py-2.5 text-center">Qty</th><th className="hidden px-3 py-2.5 text-right sm:table-cell">Disc %</th><th className="px-3 py-2.5 text-right">Amount</th><th className="w-10"><span className="sr-only">Remove</span></th></tr>
                 </thead>
                 <tbody>
                   {cart.map((l) => {
@@ -282,10 +282,10 @@ export default function Pos() {
             )}
             <div>
               <div className="eyebrow mb-2">Payment</div>
-              <div className="grid grid-cols-4 gap-1 rounded-lg bg-surface-2 p-1" role="radiogroup" aria-label="Payment method">
+              <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Payment method">
                 {PAYMENT_METHODS.map((m) => (
                   <button key={m.value} type="button" role="radio" aria-checked={payment === m.value} onClick={() => setPayment(m.value)}
-                    className={`rounded-md py-2 text-[13px] font-medium ${payment === m.value ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink'}`}>{m.label}</button>
+                    className={`rounded-[10px] py-2 text-[13px] font-medium transition-colors ${payment === m.value ? 'bg-surface text-primary-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)] ring-1 ring-primary/30' : 'text-ink-3 hover:text-ink'}`}>{m.label}</button>
                 ))}
               </div>
               {payment === 'credit' && !customer.phone.trim() && <p className="mt-1.5 text-xs text-warning">Add the customer's mobile for credit bills.</p>}
@@ -308,9 +308,15 @@ export default function Pos() {
           </div>
 
           <div className="border-t border-line p-4 sm:p-5">
-            <div className="mb-3 flex items-baseline justify-between">
-              <span className="text-sm text-ink-2">To collect</span>
-              <span className="text-[28px] font-semibold leading-none num">{money(totals.total)}</span>
+            <div className="relative mb-3 overflow-hidden rounded-2xl bg-sidebar px-4 py-3.5 text-sidebar-ink-strong" role="status" aria-live="polite">
+              <div className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-[image:var(--brand-gradient)] opacity-50 blur-2xl" aria-hidden />
+              <div className="relative flex items-end justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-ink">To collect</div>
+                  <div className="mt-1 text-xs text-sidebar-ink num">{cart.reduce((n, l) => n + l.quantity, 0)} items · GST incl.</div>
+                </div>
+                <span className="text-[30px] font-bold leading-none tracking-[-0.02em] num">{money(totals.total)}</span>
+              </div>
             </div>
             {missingRx && cart.length > 0 && <p className="mb-2 text-xs text-danger">Enter the patient and doctor for scheduled medicines.</p>}
             <Button id="pos-checkout" size="lg" className="w-full" onClick={checkout} loading={checkingOut} disabled={blocked}>

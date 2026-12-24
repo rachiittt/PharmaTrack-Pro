@@ -1,86 +1,107 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   PharmaTrack Pro design tokens
-   Quiet ink neutrals, one teal brand colour, and status colours reserved for
+   PharmaTrack Pro design tokens — "Midnight indigo"
+   Cool ink neutrals, one indigo brand colour (with a violet partner used only
+   in the logo mark and marketing surfaces), and status colours reserved for
    meaning (expired / expiring / low / ok). Components use only these tokens.
    ========================================================================== */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg: #f5f6f4;
+  --bg: #f5f6fa;
   --surface: #ffffff;
-  --surface-2: #f0f2ef;
-  --surface-3: #e7eae6;
-  --border: #e1e5e0;
-  --border-strong: #c9d0ca;
-  --ink: #17201c;
-  --ink-2: #4a5650;
-  --ink-3: #7a8580;
-  --primary: #0f766e;
-  --primary-hover: #0b5f58;
-  --primary-soft: #e3f1ee;
-  --primary-ink: #0b5650;
+  --surface-2: #f1f3f8;
+  --surface-3: #e6e9f1;
+  --border: #e3e6ee;
+  --border-strong: #cbd0dd;
+  --ink: #0e1323;
+  --ink-2: #454c62;
+  --ink-3: #697087;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef0ff;
+  --primary-ink: #3730a3;
   --on-primary: #ffffff;
-  --sidebar: #12201b;
-  --sidebar-2: #1b2d27;
-  --sidebar-ink: #b9c7c1;
-  --sidebar-ink-strong: #f2f6f4;
-  --danger: #b42318;
-  --danger-soft: #fdeceb;
+  --accent: #8b5cf6;
+  --sidebar: #0b0f1e;
+  --sidebar-2: #161b31;
+  --sidebar-ink: #a3aac4;
+  --sidebar-ink-strong: #f3f4fb;
+  --danger: #c0262d;
+  --danger-soft: #fdecec;
   --on-danger: #ffffff;
   --warning: #b45309;
   --warning-soft: #fdf1e0;
   --caution: #a16207;
-  --caution-soft: #fcf6dc;
-  --info: #1d4ed8;
-  --info-soft: #e8eefd;
+  --caution-soft: #fbf5d9;
+  --info: #0369a1;
+  --info-soft: #e5f3fb;
   --success: #15803d;
-  --success-soft: #e6f4eb;
-  --focus: #0f766e;
-  --shadow-pop: 0 10px 30px -12px rgb(16 24 20 / 0.25), 0 2px 6px -2px rgb(16 24 20 / 0.08);
+  --success-soft: #e5f5ea;
+  --focus: #4f46e5;
+  /* Categorical series, fixed order (validated: CVD-adjacent ΔE ≥ 8). */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-grid: #e8eaf1;
+  --shadow-card: 0 1px 2px rgb(14 19 35 / 0.04), 0 1px 1px rgb(14 19 35 / 0.03);
+  --shadow-raise: 0 6px 20px -8px rgb(14 19 35 / 0.18), 0 2px 4px -2px rgb(14 19 35 / 0.06);
+  --shadow-pop: 0 18px 44px -16px rgb(14 19 35 / 0.32), 0 4px 10px -4px rgb(14 19 35 / 0.08);
+  --brand-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #a855f7 100%);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0d1412;
-  --surface: #131c19;
-  --surface-2: #18231f;
-  --surface-3: #1f2c27;
-  --border: #24322c;
-  --border-strong: #33443d;
-  --ink: #e5ece8;
-  --ink-2: #a7b4ae;
-  --ink-3: #7a8882;
-  --primary: #2bb3a3;
-  --primary-hover: #3cc6b5;
-  --primary-soft: #12302b;
-  --primary-ink: #7fdccf;
-  --on-primary: #06201c;
-  --sidebar: #0a110f;
-  --sidebar-2: #15221e;
-  --sidebar-ink: #9fb0a9;
-  --sidebar-ink-strong: #eef4f1;
-  --danger: #f2766b;
-  --danger-soft: #3a1714;
-  --on-danger: #2a0d0a;
+  --bg: #070a14;
+  --surface: #0e1222;
+  --surface-2: #141a2d;
+  --surface-3: #1b2238;
+  --border: #212943;
+  --border-strong: #2f3958;
+  --ink: #e8eaf4;
+  --ink-2: #a8afc7;
+  --ink-3: #7d849e;
+  --primary: #8b87ff;
+  --primary-hover: #a19eff;
+  --primary-soft: #1d1c48;
+  --primary-ink: #c4c2ff;
+  --on-primary: #0b0a2b;
+  --accent: #b494ff;
+  --sidebar: #05070f;
+  --sidebar-2: #12172b;
+  --sidebar-ink: #959cb8;
+  --sidebar-ink-strong: #eef0fa;
+  --danger: #f27676;
+  --danger-soft: #3a1518;
+  --on-danger: #2a0b0d;
   --warning: #f0a14a;
   --warning-soft: #36230f;
   --caution: #e3bd4f;
-  --caution-soft: #312a10;
-  --info: #7aa2f7;
-  --info-soft: #172443;
+  --caution-soft: #302a10;
+  --info: #5fb7ea;
+  --info-soft: #0f2a3d;
   --success: #5ccf8a;
-  --success-soft: #13301f;
-  --focus: #2bb3a3;
-  --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --success-soft: #11301f;
+  --focus: #8b87ff;
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-grid: #1c2338;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.02) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raise: 0 10px 28px -12px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 20px 48px -16px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --brand-gradient: linear-gradient(135deg, #7c7cff 0%, #9d7bff 55%, #b98bff 100%);
   color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -96,6 +117,11 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-ink: var(--primary-ink);
   --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-sidebar: var(--sidebar);
   --color-sidebar-2: var(--sidebar-2);
   --color-sidebar-ink: var(--sidebar-ink);
@@ -112,6 +138,8 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --shadow-pop: var(--shadow-pop);
+  --shadow-card: var(--shadow-card);
+  --shadow-raise: var(--shadow-raise);
 }
 
 @layer base {
@@ -129,6 +157,7 @@
   ::selection { background: var(--primary-soft); }
   input, select, textarea, button { font: inherit; color: inherit; }
   h1, h2, h3 { letter-spacing: -0.01em; }
+  h1 { font-family: var(--font-display); letter-spacing: -0.02em; }
   /* Quantities and prices are typed, not nudged: hide the browser spin buttons (arrow keys still work). */
   input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   input[type='number']::-webkit-outer-spin-button,
@@ -139,17 +168,25 @@
   .num { font-variant-numeric: tabular-nums; }
   .code { font-family: var(--font-mono); font-size: 0.86em; letter-spacing: -0.01em; }
   .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+  /* Brand surfaces: logo mark, landing/auth only. Not for app content. */
+  .brand-mark { background: var(--brand-gradient); color: #fff; box-shadow: 0 6px 16px -6px rgb(99 102 241 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+  .text-brand { background: var(--brand-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .bg-dotgrid {
+    background-image: radial-gradient(circle at 1px 1px, rgb(148 155 190 / 0.22) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 0.875rem; box-shadow: var(--shadow-card); }
   .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
   /* Replace the OS dropdown arrow with the same chevron in both themes (colour = --ink-3). */
   .select-chevron {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a8580' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23697087' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
     background-size: 15px 15px;
   }
   .dark .select-chevron {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237a8882' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d849e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 }
 

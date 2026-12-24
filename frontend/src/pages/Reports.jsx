@@ -87,11 +87,11 @@ export default function Reports() {
                 <div className="h-[240px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={report.data.daily} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                      <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+                      <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                       <XAxis dataKey="day" tickFormatter={(v) => date(v, { day: '2-digit', month: 'short' })} tick={{ fill: 'var(--ink-3)', fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
                       <YAxis tickFormatter={moneyCompact} tick={{ fill: 'var(--ink-3)', fontSize: 11 }} tickLine={false} axisLine={false} width={56} />
                       <Tooltip formatter={(v) => money(v)} labelFormatter={(v) => date(v)} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} cursor={{ fill: 'var(--surface-2)' }} />
-                      <Bar dataKey="net" name="Net sales" fill="var(--primary)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+                      <Bar dataKey="net" name="Net sales" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={28} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

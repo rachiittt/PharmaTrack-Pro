@@ -12,7 +12,7 @@ export function PageHeader({ title, description, actions, back, meta }) {
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold text-ink">{title}</h1>
+          <h1 className="text-[22px] font-bold leading-tight text-ink">{title}</h1>
           {meta}
         </div>
         {description && <p className="mt-1 text-sm text-ink-3">{description}</p>}
@@ -32,7 +32,7 @@ const CHIP = {
 /** Segmented control with optional counts — used for status filters. */
 export function Segmented({ options, value, onChange, size = 'md', className = '' }) {
   return (
-    <div role="tablist" className={`inline-flex max-w-full overflow-x-auto scroll-thin rounded-lg border border-line bg-surface-2 p-0.5 ${className}`}>
+    <div role="tablist" className={`inline-flex max-w-full overflow-x-auto scroll-thin rounded-xl border border-line bg-surface-2 p-0.5 ${className}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -42,9 +42,9 @@ export function Segmented({ options, value, onChange, size = 'md', className = '
             type="button"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[10px] font-medium transition-colors
               ${size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-[13px]'}
-              ${active ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink'}`}
+              ${active ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-ink-3 hover:text-ink'}`}
           >
             {o.label}
             {o.count != null && (
@@ -57,29 +57,69 @@ export function Segmented({ options, value, onChange, size = 'md', className = '
   );
 }
 
-/** KPI figure. `tone` colours the accent rule; `trend` is a % change. */
-export function Stat({ label, value, sub, tone, trend, to, icon: Icon }) {
-  const accent = { danger: 'before:bg-danger', warning: 'before:bg-warning', success: 'before:bg-success', primary: 'before:bg-primary' }[tone] || 'before:bg-transparent';
+/** Tiny trend line for KPI tiles. Decorative: the figure beside it carries the value. */
+function Sparkline({ values, tone = 'primary' }) {
+  const pts = (values || []).map(Number).filter(Number.isFinite);
+  if (pts.length < 2) return null;
+  const w = 96; const h = 28;
+  const max = Math.max(...pts); const min = Math.min(...pts);
+  const span = max - min || 1;
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * w, h - 2 - ((v - min) / span) * (h - 4)]);
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const stroke = { primary: 'var(--primary)', danger: 'var(--danger)', warning: 'var(--warning)', success: 'var(--success)' }[tone] || 'var(--primary)';
+  const id = `spark-${tone}`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="overflow-visible" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** KPI figure. `tone` colours the icon chip; `trend` is a % change; `spark` an optional series. */
+export function Stat({ label, value, sub, tone, trend, to, icon: Icon, spark }) {
+  const chip = {
+    danger: 'bg-danger-soft text-danger',
+    warning: 'bg-warning-soft text-warning',
+    success: 'bg-success-soft text-success',
+    primary: 'bg-primary-soft text-primary',
+  }[tone] || 'bg-surface-2 text-ink-3';
   const body = (
-    <div className={`relative h-full rounded-xl border border-line bg-surface px-4 py-3.5 before:absolute before:left-0 before:top-3 before:bottom-3 before:w-[3px] before:rounded-r ${accent}
-      ${to ? 'transition-colors hover:border-line-strong' : ''}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-ink-3">{label}</span>
-        {Icon && <Icon size={15} className="text-ink-3" aria-hidden />}
-      </div>
-      <div className="mt-1.5 text-[22px] font-semibold leading-tight text-ink num">{value}</div>
-      <div className="mt-1 flex items-center gap-2 text-xs text-ink-3">
-        {trend != null && Number.isFinite(trend) && (
-          <span className={`inline-flex items-center font-medium ${trend >= 0 ? 'text-success' : 'text-danger'}`}>
-            {trend >= 0 ? <ArrowUpRight size={13} aria-hidden /> : <ArrowDownRight size={13} aria-hidden />}
-            {Math.abs(trend).toFixed(0)}%
+    <div className={`group relative h-full overflow-hidden rounded-2xl border border-line bg-surface px-4 py-4 shadow-card
+      ${to ? 'transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-raise' : ''}`}>
+      <div className="flex items-start justify-between gap-3">
+        <span className="pt-0.5 text-[12.5px] font-medium text-ink-3">{label}</span>
+        {Icon && (
+          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${chip}`}>
+            <Icon size={16} aria-hidden />
           </span>
         )}
-        {sub}
       </div>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-ink num">{value}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+            {trend != null && Number.isFinite(trend) && (
+              <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold ${trend >= 0 ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'}`}>
+                {trend >= 0 ? <ArrowUpRight size={12} aria-hidden /> : <ArrowDownRight size={12} aria-hidden />}
+                {Math.abs(trend).toFixed(0)}%
+              </span>
+            )}
+            <span className="min-w-0">{sub}</span>
+          </div>
+        </div>
+        {spark && <div className="hidden shrink-0 pb-1 sm:block"><Sparkline values={spark} tone={tone} /></div>}
+      </div>
+      {to && <ArrowUpRight size={14} className="absolute bottom-3 right-3 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />}
     </div>
   );
-  return to ? <Link to={to} className="block h-full focus:outline-none">{body}</Link> : body;
+  return to ? <Link to={to} className="block h-full rounded-2xl">{body}</Link> : body;
 }
 
 /**

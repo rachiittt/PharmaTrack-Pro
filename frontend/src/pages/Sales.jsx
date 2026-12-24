@@ -32,7 +32,7 @@ export default function Sales() {
   return (
     <>
       <PageHeader title="Sales & returns" description={role === 'cashier' ? 'Bills you created' : `All bills${branch ? ` at ${branch.name}` : ''}`} />
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
         <div className="grid gap-3 border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]">
           <div className="relative">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />

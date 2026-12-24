@@ -34,16 +34,25 @@ ensure_app() {
 }
 
 deploy_api() {
-  for k in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY; do
+  for k in SUPABASE_URL SUPABASE_ANON_KEY; do
     placeholder "$(envval backend/.env "$k")" && { echo "Set $k in backend/.env first."; exit 1; }
   done
+  local service
+  service="$(envval backend/.env SUPABASE_SERVICE_ROLE_KEY)"
+  if placeholder "$service"; then
+    # The backend treats a placeholder as "not configured": everything works except
+    # creating staff logins with a temporary password (email invites still work).
+    echo "Note: no SUPABASE_SERVICE_ROLE_KEY in backend/.env — staff temporary passwords will be disabled."
+    service="not-configured-placeholder"
+  fi
   ensure_app "$API_APP"
   echo "Setting API secrets (values not shown)…"
   {
-    for k in SUPABASE_URL SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY ANTHROPIC_API_KEY AI_MODEL AI_DAILY_LIMIT_PER_PHARMACY; do
+    for k in SUPABASE_URL SUPABASE_ANON_KEY ANTHROPIC_API_KEY AI_MODEL AI_DAILY_LIMIT_PER_PHARMACY; do
       v="$(envval backend/.env "$k")"
       [[ -n "$v" ]] && printf '%s=%s\n' "$k" "$v"
     done
+    printf 'SUPABASE_SERVICE_ROLE_KEY=%s\n' "$service"
     printf 'FRONTEND_URL=%s\n' "${FRONTEND_URL:-$WEB_URL}"
   } | flyctl secrets import --app "$API_APP" --stage >/dev/null
   (cd backend && flyctl deploy --app "$API_APP" --primary-region "$REGION" --ha=false --remote-only)

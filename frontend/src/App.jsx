@@ -28,6 +28,7 @@ const Assistant = lazy(() => import('./pages/Assistant'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Platform = lazy(() => import('./pages/Platform'));
 const Landing = lazy(() => import('./pages/Landing'));
+const Legal = lazy(() => import('./pages/Legal'));
 
 function guard(permission, what, element) {
   return <RequirePermission permission={permission} what={what}>{element}</RequirePermission>;
@@ -45,6 +46,8 @@ function AppRoutes() {
       <Suspense fallback={<div className="min-h-screen bg-bg"><PageLoader /></div>}>
       <Routes>
         <Route index element={<Landing />} />
+        <Route path="/terms" element={<Legal kind="terms" />} />
+        <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -56,10 +59,14 @@ function AppRoutes() {
 
   if (!pharmacy && !isPlatformAdmin) {
     return (
+      <Suspense fallback={<div className="min-h-screen bg-bg"><PageLoader /></div>}>
       <Routes>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/terms" element={<Legal kind="terms" />} />
+        <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route path="*" element={<Onboarding />} />
       </Routes>
+      </Suspense>
     );
   }
 
@@ -70,6 +77,8 @@ function AppRoutes() {
         <Route path="/signup" element={<Navigate to={homeFor(role)} replace />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/terms" element={<Legal kind="terms" />} />
+        <Route path="/privacy" element={<Legal kind="privacy" />} />
         <Route element={<AppShell />}>
           <Route index element={pharmacy ? (role === 'cashier' ? <Navigate to="/pos" replace /> : guard('dashboard.view', 'the dashboard', <Dashboard />)) : <Navigate to="/platform" replace />} />
           <Route path="pos" element={guard('pos.use', 'billing', <Pos />)} />

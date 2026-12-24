@@ -35,7 +35,11 @@ function AuthLayout({ title, subtitle, children, footer }) {
             {footer && <div className="mt-6 text-sm text-ink-3">{footer}</div>}
           </div>
         </div>
-        <div className="relative text-center text-xs text-ink-3 lg:text-left">© {new Date().getFullYear()} PharmaTrack Pro</div>
+        <div className="relative flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-ink-3 lg:justify-start">
+          <span>© {new Date().getFullYear()} PharmaTrack Pro</span>
+          <Link to="/terms" className="hover:text-ink">Terms</Link>
+          <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+        </div>
       </div>
       <aside className="relative hidden w-[48%] max-w-[700px] flex-col justify-between overflow-hidden bg-sidebar p-10 text-sidebar-ink lg:flex xl:p-14">
         <div className="pointer-events-none absolute -right-24 -top-24 h-[420px] w-[420px] rounded-full bg-[image:var(--brand-gradient)] opacity-45 blur-[110px]" aria-hidden />
@@ -156,6 +160,7 @@ export function SignupPage() {
         <Input label="Mobile" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} placeholder="+91" />
         <Input label="Password" type="password" required autoComplete="new-password" minLength={8} value={form.password} onChange={set('password')} hint="At least 8 characters" />
         <Button type="submit" size="lg" className="w-full" loading={busy}>Create account</Button>
+        <p className="text-center text-xs text-ink-3">By creating an account you agree to the <Link to="/terms" className="font-medium text-ink-2 underline-offset-2 hover:underline">Terms</Link> and <Link to="/privacy" className="font-medium text-ink-2 underline-offset-2 hover:underline">Privacy Policy</Link>.</p>
       </form>
     </AuthLayout>
   );

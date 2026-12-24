@@ -226,7 +226,12 @@ export default function Landing() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1180px] flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-ink-3 sm:flex-row sm:px-6">
           <Logo size={22} />
-          <span>© {new Date().getFullYear()} PharmaTrack Pro · Pharmacy operations for India</span>
+          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1" aria-label="Footer">
+            <Link to="/terms" className="hover:text-ink">Terms</Link>
+            <Link to="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link to="/login" className="hover:text-ink">Sign in</Link>
+            <span>© {new Date().getFullYear()} PharmaTrack Pro</span>
+          </nav>
         </div>
       </footer>
     </div>
